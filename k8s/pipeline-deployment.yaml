@@ -1,0 +1,72 @@
+# Target-state deployment on Azure Kubernetes Service (AKS).
+# Each pipeline stage can run as its own Deployment scaled independently;
+# this manifest shows the orchestrator + the secrets/config wiring. Managed
+# Azure services (OpenAI, AI Search, Blob, SQL, Cosmos-for-Mongo) and a Kafka
+# cluster (e.g. Confluent / Event Hubs Kafka surface) are referenced via env.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: policy-review-secrets
+type: Opaque
+stringData:
+  AZURE_OPENAI_API_KEY: "<set-via-keyvault-csi>"
+  AZURE_SEARCH_API_KEY: "<set-via-keyvault-csi>"
+  AZURE_BLOB_CONNECTION_STRING: "<set-via-keyvault-csi>"
+  MONGO_URI: "<set-via-keyvault-csi>"
+  SQL_PASSWORD: "<set-via-keyvault-csi>"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: policy-review-config
+data:
+  AZURE_OPENAI_ENDPOINT: "https://YOUR-RESOURCE.openai.azure.com/"
+  AZURE_CHAT_DEPLOYMENT: "gpt-4o"
+  AZURE_EMBED_DEPLOYMENT: "text-embedding-3-large"
+  AZURE_SEARCH_ENDPOINT: "https://YOUR-SEARCH.search.windows.net"
+  AZURE_SEARCH_INDEX: "prior-approvals"
+  KAFKA_BOOTSTRAP: "kafka-bootstrap:9092"
+  SQL_SERVER: "YOUR-SERVER.database.windows.net"
+  SQL_DATABASE: "policy_review"
+  MONGO_DB: "policy_review"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review-pipeline
+  labels: { app: review-pipeline }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: review-pipeline }
+  template:
+    metadata:
+      labels: { app: review-pipeline }
+    spec:
+      containers:
+        - name: pipeline
+          image: <ACR>.azurecr.io/policy-review:latest
+          command: ["python", "-m", "src.pipeline"]
+          envFrom:
+            - configMapRef: { name: policy-review-config }
+            - secretRef: { name: policy-review-secrets }
+          resources:
+            requests: { cpu: "250m", memory: "512Mi" }
+            limits:   { cpu: "1",    memory: "1Gi" }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: review-pipeline-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: review-pipeline
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

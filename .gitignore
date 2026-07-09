@@ -1,0 +1,41 @@
+# ── Secrets — never commit ────────────────────────────────────────
+.env
+*.key
+
+# ── Editor / tooling ──────────────────────────────────────────────
+.claude/
+.idea/
+.vscode/
+
+# ── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ── Node / Angular ────────────────────────────────────────────────
+node_modules/
+dist/
+.angular/
+
+# ── Logs, backups, scratch ────────────────────────────────────────
+*.log
+*.bak
+findings_live.json
+
+# ── Private case-study inputs & submission artifacts (kept out of public repo) ──
+00_Candidate_Brief.docx
+01_Submission_Schedule.docx
+02_Broker_Base_Wording.docx
+03_Endorsement_01_AcquiredEntities.docx
+04_Endorsement_04_CyberMedia.docx
+05_Standard_Wording_UK_TechPI.docx
+06_Red_Lines_UK_TechPI.xlsx
+07_Prior_Approval_Orion.docx
+08_Prior_Approval_Helix.docx
+unpacked_brief/
+design_memo*.docx
+design_memo*.pdf
+build_memo*.py
+live_demo.py
+chubb_ai_case_study.zip

@@ -1,0 +1,146 @@
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">CHUBB</span>
+    <span class="app-name">AI-Assisted Policy Wording Review</span>
+  </div>
+  <div class="ai-disclaimer">
+    AI-Assisted Review — all findings require underwriter confirmation. You have final authority.
+  </div>
+</header>
+
+@if (loadError) {
+  <div class="empty-state">Could not load findings.json. Run <code>ng serve</code> from the angular-ui folder.</div>
+} @else if (data) {
+
+  <section class="meta-strip">
+    <div class="meta-item"><div class="label">Insured</div><div class="value">{{ data.submission.insured }}</div></div>
+    <div class="meta-item"><div class="label">Broker Ref</div><div class="value">{{ data.submission.broker_reference }}</div></div>
+    <div class="meta-item"><div class="label">Inferred LOB</div><div class="value lob">{{ data.submission.inferred_lob }} <span class="auto">(auto-inferred)</span></div></div>
+    <div class="meta-item"><div class="label">Period</div><div class="value">{{ data.submission.period }}</div></div>
+  </section>
+
+  <main class="layout">
+
+    <!-- Findings list -->
+    <aside class="findings-pane">
+      <div class="pane-header">
+        <span>Findings</span>
+        <span class="counts"><span class="red">{{ redLineCount }} red-line</span> · {{ materialCount }} material</span>
+      </div>
+      @for (f of findings; track f.finding_id) {
+        <div class="finding-card sev-{{ f.severity }}"
+             [class.active]="f.finding_id === activeId"
+             (click)="select(f)">
+          <div class="fc-top">
+            <span class="fc-id">{{ f.finding_id }}</span>
+            <span class="badge {{ f.severity }}">{{ sevLabel(f.severity) }}</span>
+          </div>
+          <div class="fc-clause">{{ f.submission_clause }}</div>
+          <div class="fc-why">{{ f.why_it_matters }}</div>
+          <div class="fc-meta">
+            @for (rl of f.red_line_ids; track rl) { <span class="rl-chip">{{ rl }}</span> }
+            <span class="conf">conf {{ (f.confidence * 100) | number:'1.0-0' }}%</span>
+            @if (decisions[f.finding_id]) {
+              <span class="status-tag {{ decisions[f.finding_id] }}">{{ decisions[f.finding_id] }}</span>
+            }
+          </div>
+        </div>
+      }
+    </aside>
+
+    <!-- Detail -->
+    <section class="detail-pane">
+      @if (active; as x) {
+        <div class="detail-header">
+          <h2>{{ x.finding_id }} · {{ x.submission_clause }}</h2>
+          <div class="sub">
+            <span class="badge {{ x.severity }}">{{ sevLabel(x.severity) }}</span>
+            &nbsp; Issue type: <strong>{{ x.issue_type }}</strong>
+            &nbsp; · &nbsp; Confidence {{ (x.confidence * 100) | number:'1.0-0' }}%
+            &nbsp; · &nbsp; Source: {{ x.comparison_source }} wording
+          </div>
+        </div>
+        <div class="detail-body">
+          <div class="why-box" [class.red]="x.severity === 'RED_LINE'">
+            <strong>Why it matters</strong>{{ x.why_it_matters }}
+          </div>
+
+          <div class="split">
+            <div class="clause-box broker">
+              <div class="ch">Broker wording — {{ x.submission_clause }}</div>
+              <div class="cbody">
+                @for (p of highlightParts(x.evidence_broker, x.evidence_broker); track $index) {
+                  @if (p.mark) { <mark>{{ p.text }}</mark> } @else { <span>{{ p.text }}</span> }
+                }
+              </div>
+            </div>
+            <div class="clause-box standard">
+              <div class="ch">Insurer standard position</div>
+              <div class="cbody">
+                @for (p of highlightParts(x.evidence_standard, x.evidence_standard); track $index) {
+                  @if (p.mark) { <mark>{{ p.text }}</mark> } @else { <span>{{ p.text }}</span> }
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="action-box">
+            <div class="ah">Recommended action</div>
+            <div class="rec" [class.red]="x.severity === 'RED_LINE'">{{ x.recommended_action }}</div>
+          </div>
+
+          <div class="action-box">
+            <div class="ah">Underwriter decision — you have final say</div>
+            <div class="overrides">
+              <button class="btn btn-accept" [class.on]="decisions[x.finding_id]==='accepted'" (click)="setDecision(x,'accepted')">✓ Accept finding</button>
+              <button class="btn btn-reject" [class.on]="decisions[x.finding_id]==='rejected'" (click)="setDecision(x,'rejected')">✕ Reject (false positive)</button>
+              <button class="btn btn-modify" [class.on]="decisions[x.finding_id]==='modified'" (click)="setDecision(x,'modified')">✎ Modify</button>
+            </div>
+            <textarea class="feedback-note" [(ngModel)]="notes[x.finding_id]"
+              placeholder="Override reason / note (captured to audit log and feedback pipeline)…"></textarea>
+            <div class="save-row">
+              <button class="btn btn-save" (click)="saveNote(x)">Save note to audit log</button>
+              <span class="save-status">{{ saveStatus[x.finding_id] }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Precedents -->
+    <aside class="precedent-pane">
+      <div class="pane-header">Prior Approvals</div>
+      @for (p of precedents; track p.ref) {
+        <div class="prec-card" [class.relevant]="p.relevant" [class.irrelevant]="!p.relevant">
+          <div class="ph">
+            <span>{{ p.ref }}</span>
+            <span>{{ p.relevant ? 'RELEVANT' : 'NOT RELEVANT' }}</span>
+          </div>
+          <div class="pbody">
+            <div><strong>LOB:</strong> {{ p.lob }} &nbsp; · &nbsp; <strong>Scope:</strong> {{ p.scope }}</div>
+            <div class="pmeta">Semantic similarity: {{ (p.similarity * 100) | number:'1.0-0' }}%
+              <div class="sim-bar"><div class="sim-fill" [style.width.%]="p.similarity * 100"></div></div>
+            </div>
+            <p class="note">{{ p.note }}</p>
+            <div class="caution">⚠ {{ p.caution }}</div>
+          </div>
+        </div>
+      }
+    </aside>
+
+  </main>
+
+  <footer class="decision-bar">
+    <span class="decision-label">Submission decision:</span>
+    <button class="btn btn-accept" [class.chosen]="submissionDecision==='accept'" (click)="decide('accept')">Accept with conditions</button>
+    <button class="btn btn-refer" [class.chosen]="submissionDecision==='refer'" (click)="decide('refer')">Refer to committee</button>
+    <button class="btn btn-decline" [class.chosen]="submissionDecision==='decline'" (click)="decide('decline')">Decline</button>
+    <span class="decision-progress">
+      {{ reviewedCount }} of {{ findings.length }} findings reviewed
+      @if (submissionDecision) { · Decision recorded: {{ decisionLabel }} at {{ lastDecisionTime }} }
+    </span>
+  </footer>
+
+} @else {
+  <div class="empty-state">Loading findings…</div>
+}

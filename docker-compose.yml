@@ -1,0 +1,52 @@
+# Real local instances of the production technology stack.
+# Same SDKs / wire-protocol as the managed Azure services — point the
+# endpoints at Azure to go to production with no code change.
+services:
+
+  # Apache Kafka (KRaft mode, single broker) — event streaming between services
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: policyreview-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@localhost:9093"
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  # MongoDB — document storage (parsed clauses, findings reports)
+  mongodb:
+    image: mongo:7
+    container_name: policyreview-mongo
+    ports:
+      - "27017:27017"
+
+  # Azure SQL — relational data + audit trail. Real SQL Server engine
+  # (same T-SQL surface as Azure SQL Database).
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: policyreview-sql
+    ports:
+      - "1433:1433"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Review_Local_2026!"
+      MSSQL_PID: "Developer"
+
+  # Azurite — Microsoft's official Azure Blob Storage emulator.
+  # Identical SDK/REST API to Azure Blob Storage.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: policyreview-azurite
+    ports:
+      - "10000:10000"
+    command: "azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --skipApiVersionCheck"

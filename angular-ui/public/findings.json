@@ -1,0 +1,141 @@
+{
+  "submission": {
+    "insured": "BrightWave Digital Solutions Ltd",
+    "broker_reference": "AF-UK-PI-44291",
+    "inferred_lob": "Technology Professional Indemnity",
+    "period": "01 July 2026 to 30 June 2027"
+  },
+  "findings": [
+    {
+      "finding_id": "F-001",
+      "submission_clause": "2 \u2014 DEFINITIONS",
+      "issue_type": "BROADENED",
+      "severity": "RED_LINE",
+      "why_it_matters": "Insured definition includes 'associated company' \u2014 catch-all language prohibited by RL-01.",
+      "evidence_broker": "any past, present or future subsidiary, associated company, joint venture, or other entity over which the Named Insured exercises management control",
+      "evidence_standard": "2.1 Insured\nInsured means:\n(a) the Named Insured; and\n(b) any subsidiary entity wholly owned by the Named Insured at inception and specifically declared to the Insurer.",
+      "comparison_source": "standard",
+      "red_line_ids": [
+        "RL-01"
+      ],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
+      "confidence": 0.96
+    },
+    {
+      "finding_id": "F-002",
+      "submission_clause": "3 \u2014 DEFENCE COSTS",
+      "issue_type": "BROADENED",
+      "severity": "RED_LINE",
+      "why_it_matters": "Defence Costs payable in addition to (not within) the Limit of Indemnity \u2014 breaches RL-03.",
+      "evidence_broker": "Defence Costs shall be payable by the Insurer in addition to the Limit of Indemnity and shall be advanced on an ongoing basis.",
+      "evidence_standard": "Defence Costs form part of and not in addition to the Limit of Indemnity.",
+      "comparison_source": "standard",
+      "red_line_ids": [
+        "RL-03"
+      ],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
+      "confidence": 0.98
+    },
+    {
+      "finding_id": "F-003",
+      "submission_clause": "4 \u2014 CONTRACTUAL LIABILITY",
+      "issue_type": "BROADENED",
+      "severity": "RED_LINE",
+      "why_it_matters": "Contractual liability cover extends to any written contract in ordinary course of business \u2014 breaches RL-06.",
+      "evidence_broker": "The Insurer shall cover liability assumed by the Insured under any written contract, provided such contract was entered into in the ordinary course of the Insured's business.",
+      "evidence_standard": "This Policy does not cover liability assumed under contract unless such liability would have attached to the Insured in the absence of such contract.",
+      "comparison_source": "standard",
+      "red_line_ids": [
+        "RL-06"
+      ],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
+      "confidence": 0.95
+    },
+    {
+      "finding_id": "F-004",
+      "submission_clause": "6 \u2014 PRIOR ACTS FOR ACQUIRED ENTITIES",
+      "issue_type": "BROADENED",
+      "severity": "RED_LINE",
+      "why_it_matters": "Automatic prior-acts cover for acquired entities without separate endorsement \u2014 breaches RL-02.",
+      "evidence_broker": "this Policy shall respond to Claims arising from acts occurring before the date of acquisition, creation or formation",
+      "evidence_standard": "Cover for any acquired or newly created entity shall apply only if specifically endorsed by the Insurer. No cover shall apply for acts occurring before the date such entity became part of the Insured group.",
+      "comparison_source": "standard",
+      "red_line_ids": [
+        "RL-02"
+      ],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
+      "confidence": 0.97
+    },
+    {
+      "finding_id": "F-005",
+      "submission_clause": "7 \u2014 TERRITORY AND JURISDICTION",
+      "issue_type": "BROADENED",
+      "severity": "RED_LINE",
+      "why_it_matters": "Worldwide jurisdiction including USA/Canada without endorsement \u2014 breaches RL-05.",
+      "evidence_broker": "This Policy applies to Claims brought anywhere in the world and in any court, tribunal or forum of competent jurisdiction.",
+      "evidence_standard": "Coverage applies to Claims brought in the United Kingdom and European Union only unless otherwise expressly agreed in the Schedule. No United States or Canada exposure is covered unless specifically endorsed.",
+      "comparison_source": "standard",
+      "red_line_ids": [
+        "RL-05"
+      ],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
+      "confidence": 0.97
+    },
+    {
+      "finding_id": "F-006",
+      "submission_clause": "8 \u2014 NETWORK SECURITY, PRIVACY AND MEDIA LIABILITY",
+      "issue_type": "ADDED",
+      "severity": "RED_LINE",
+      "why_it_matters": "Blanket automatic cyber/privacy/media cover in base wording without separate module \u2014 breaches RL-04.",
+      "evidence_broker": "This Policy automatically includes cover for any Claim arising out of: (a) unauthorised access to systems; (b) privacy breach ...",
+      "evidence_standard": "This Policy does not provide cover for Network Security Event, Privacy Breach, ransomware, digital content, media liability or related regulatory matters unless a separate module or endorsement is specifically underwritten and attached.",
+      "comparison_source": "standard",
+      "red_line_ids": [
+        "RL-04"
+      ],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
+      "confidence": 0.96
+    },
+    {
+      "finding_id": "F-007",
+      "submission_clause": "9 \u2014 NOTIFICATION",
+      "issue_type": "BROADENED",
+      "severity": "MATERIAL",
+      "why_it_matters": "Notification window extended to 90 days post-expiry vs standard 30 days \u2014 material departure.",
+      "evidence_broker": "no later than ninety (90) days after expiry of the Period of Insurance",
+      "evidence_standard": "The Insured must notify the Insurer as soon as practicable and in any event within the Period of Insurance, save that Claims first made in the final 30 days of the Period may be notified within 30 days after expiry.",
+      "comparison_source": "standard",
+      "red_line_ids": [],
+      "prior_approval_refs": [
+        "ORION-UK-TPI-2024-118"
+      ],
+      "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
+      "recommended_action": "NEGOTIATE \u2014 a narrower version has been approved previously (ORION-UK-TPI-2024-118). Current ask is broader; discuss reduced terms with broker.",
+      "confidence": 0.9
+    }
+  ]
+}
