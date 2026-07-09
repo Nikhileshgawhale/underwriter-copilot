@@ -14,12 +14,47 @@ with a fully local Docker equivalent so it runs end-to-end on one machine.
 > in an exact text span, precedent citations are filtered to avoid unsupported
 > matches, all prompts/outputs are audited, and the underwriter always has the final say.
 
+## Underwriter review console
+
+![Underwriter Copilot review console](docs/ui-preview.svg)
+
+Three-pane workflow: findings ranked by severity (left), the selected finding with broker
+vs standard wording and the exact evidence highlighted (centre), and ranked prior approvals
+with transferability warnings (right). The underwriter accepts, rejects, or modifies each
+finding, and every action is written to the audit trail.
+
 ## Architecture
 
+```mermaid
+flowchart LR
+    subgraph Ingest
+      B[Broker submission<br/>DOCX / PDF / XLSX]
+    end
+    B --> BLOB[(Azure Blob<br/>source files)]
+    BLOB --> P[Parse · Segment · Normalise]
+    P --> MDB[(MongoDB<br/>parsed clauses)]
+    P --> C[Clause Comparison<br/>Azure OpenAI]
+    C --> R[Red-Line Detection<br/>Azure OpenAI]
+    R --> PR[Precedent Retrieval<br/>Azure AI Search + LLM rerank]
+    AIS[(Azure AI Search<br/>vector + hybrid)] <--> PR
+    PR --> F[Findings Assembly<br/>evidence · source · confidence]
+    F --> MDB
+    F --> UI[Angular Underwriter Console]
+    UI --> D[(Azure SQL<br/>decisions + audit trail)]
+    UI -->|Accept / Reject / Modify| FB[Feedback loop]
+
+    K{{Apache Kafka · event per stage}}
+    P -.-> K
+    C -.-> K
+    R -.-> K
+    PR -.-> K
+    F -.-> K
 ```
-ingest → parse → segment → normalise → clause comparison → red-line detection
-       → precedent retrieval → findings assembly → underwriter review → decision/feedback
-```
+
+**Processing flow:** `ingest → parse → segment → normalise → clause comparison → red-line
+detection → precedent retrieval → findings assembly → underwriter review → decision/feedback`.
+Each stage emits a Kafka event and persists to the relevant store; on AKS every stage can
+scale independently.
 
 | Capability | Technology | Implementation |
 |---|---|---|
