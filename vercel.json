@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd angular-ui && npm ci",
+  "buildCommand": "cd angular-ui && npm run build",
+  "outputDirectory": "angular-ui/dist/underwriter-copilot/browser"
+}
