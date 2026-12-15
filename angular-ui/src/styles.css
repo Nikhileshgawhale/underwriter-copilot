@@ -290,3 +290,16 @@ mark { background: #ffe89e; padding: 1px 2px; border-radius: 2px; font-weight: 6
 .src-chip.ocr { background: var(--amber-bg); color: var(--amber); font-weight: 600; }
 .unverified-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; background: var(--amber-bg); color: var(--amber); padding: 1px 6px; border-radius: 3px; }
 .unverified-box { background: var(--amber-bg); color: var(--amber); border: 1px solid #f3d3a8; padding: 10px 12px; border-radius: 5px; font-size: 12.5px; line-height: 1.5; margin-bottom: 14px; }
+
+/* ── Static demo: replay ───────────────────────────── */
+.demo-box {
+  display: flex; align-items: center; gap: 18px; background: #eaf1f8; border: 1px solid #c7d8ea;
+  border-radius: 6px; padding: 14px 16px; margin-bottom: 14px;
+}
+.demo-box-text { font-size: 13px; line-height: 1.55; color: var(--text); }
+.demo-box-text a { color: var(--brand-blue); font-weight: 600; }
+.demo-box .btn-run { white-space: nowrap; flex-shrink: 0; }
+.drop:has(input:disabled) { cursor: default; opacity: .7; }
+.drop:has(input:disabled):hover { border-color: var(--border); }
+.replay-note { background: #eaf1f8; color: var(--brand-blue); font-size: 12.5px; padding: 6px 20px; border-bottom: 1px solid #c7d8ea; flex-shrink: 0; }
+.link-btn { background: none; border: none; color: var(--brand-blue); font-weight: 700; text-decoration: underline; cursor: pointer; margin-left: 6px; font-size: 12.5px; }

@@ -74,7 +74,12 @@ interface FindingsReport {
   precedents?: Precedent[];
   source_documents?: SourceDocument[];
   run?: { model: string; clauses_reviewed: number; findings: number; unverified_evidence: number };
+  replay?: { note: string };
 }
+
+type ReviewKind = 'sample' | 'replay' | 'upload';
+
+const DEFAULT_TYPES = ['.bmp', '.csv', '.docx', '.jpeg', '.jpg', '.md', '.pdf', '.png', '.tif', '.tiff', '.txt', '.webp', '.xlsx'];
 
 type SubmissionDecision = 'accept' | 'refer' | 'decline';
 
@@ -110,7 +115,8 @@ export class AppComponent implements OnInit {
   // Local app (FastAPI backend) — absent on the static demo
   health: Health | null = null;
   view: 'review' | 'upload' = 'review';
-  isSample = true;
+  kind: ReviewKind = 'sample';
+  replaying = false;
   uploads: Record<UploadRole, File[]> = { broker: [], standard: [], red_lines: [], priors: [], schedule: [] };
   job: Job | null = null;
   submitError = '';
@@ -134,9 +140,14 @@ export class AppComponent implements OnInit {
     });
   }
 
-  private show(report: FindingsReport, sample: boolean): void {
+  /** No API behind the page (the hosted static demo). */
+  get demoMode(): boolean {
+    return !this.health;
+  }
+
+  private show(report: FindingsReport, kind: ReviewKind): void {
     this.data = report;
-    this.isSample = sample;
+    this.kind = kind;
     this.activeId = report.findings[0]?.finding_id ?? null;
     this.decisions = {};
     this.notes = {};
@@ -150,7 +161,7 @@ export class AppComponent implements OnInit {
 
   loadSample(): void {
     this.http.get<FindingsReport>('findings.json').subscribe({
-      next: (d) => this.show(d, true),
+      next: (d) => this.show(d, 'sample'),
       error: () => (this.loadError = true),
     });
   }
@@ -158,11 +169,53 @@ export class AppComponent implements OnInit {
   // ── Upload & review (local app only) ───────────────────────────────────────
 
   get accept(): string {
-    return (this.health?.supported_types ?? []).join(',');
+    return (this.health?.supported_types ?? DEFAULT_TYPES).join(',');
   }
 
   get wordingAccept(): string {
-    return (this.health?.supported_types ?? []).filter((t) => t !== '.xlsx' && t !== '.csv').join(',');
+    return (this.health?.supported_types ?? DEFAULT_TYPES).filter((t) => t !== '.xlsx' && t !== '.csv').join(',');
+  }
+
+  /**
+   * Static demo: play back a recorded review of the scanned sample (broker wording
+   * uploaded as an image-only PDF and OCR'd), stage by stage, as the local app would.
+   */
+  replaySample(): void {
+    if (this.replaying) return;
+    this.replaying = true;
+    this.submitError = '';
+    this.http.get<FindingsReport>('demo-review.json').subscribe({
+      next: (report) => {
+        const docs = report.source_documents ?? [];
+        const steps: [string, string, number, number, boolean][] = [
+          // stage, label, progress, ms before next step, show source chips
+          ['upload', 'Uploading documents', 0.02, 700, false],
+          ['parse', 'Reading documents (OCR for scanned pages)', 0.05, 2200, false],
+          ['compare', 'Comparing clauses against the standard wording', 0.10, 2600, true],
+          ['redlines', 'Checking red lines', 0.45, 1800, true],
+          ['precedents', 'Assessing prior approvals', 0.65, 1800, true],
+          ['assemble', 'Assembling findings', 0.95, 900, true],
+        ];
+        const run = (i: number) => {
+          if (i >= steps.length) {
+            this.replaying = false;
+            this.job = null;
+            this.show(report, 'replay');
+            return;
+          }
+          const [stage, label, progress, wait, chips] = steps[i];
+          this.job = { job_id: 'replay', status: 'running', stage, stage_label: label, progress,
+            source_documents: chips ? docs : undefined };
+          this.pollTimer = setTimeout(() => run(i + 1), wait);
+        };
+        run(0);
+        this.scrollToJob();
+      },
+      error: () => {
+        this.replaying = false;
+        this.submitError = 'Could not load the recorded review.';
+      },
+    });
   }
 
   get canSubmit(): boolean {
@@ -191,7 +244,10 @@ export class AppComponent implements OnInit {
     this.submitError = '';
     this.job = { job_id: '', status: 'queued', stage: 'upload', stage_label: 'Uploading documents', progress: 0.01 };
     this.http.post<{ job_id: string }>('api/reviews', form).subscribe({
-      next: (r) => this.poll(r.job_id),
+      next: (r) => {
+        this.scrollToJob();
+        this.poll(r.job_id);
+      },
       error: (e) => {
         this.job = null;
         this.submitError = e?.error?.detail ?? 'Upload failed — is the server running?';
@@ -199,12 +255,16 @@ export class AppComponent implements OnInit {
     });
   }
 
+  private scrollToJob(): void {
+    setTimeout(() => document.querySelector('.job')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  }
+
   private poll(jobId: string): void {
     this.http.get<Job>(`api/reviews/${jobId}`).subscribe({
       next: (j) => {
         this.job = j;
         if (j.status === 'done' && j.report) {
-          this.show(j.report, false);
+          this.show(j.report, 'upload');
           this.job = null;
         } else if (j.status === 'error') {
           this.submitError = j.error ?? 'The review failed.';
@@ -222,6 +282,7 @@ export class AppComponent implements OnInit {
   cancelPolling(): void {
     if (this.pollTimer) clearTimeout(this.pollTimer);
     this.job = null;
+    this.replaying = false;
   }
 
   methodLabel(d: SourceDocument): string {
@@ -241,7 +302,7 @@ export class AppComponent implements OnInit {
   // ── Persistence (browser-local, per submission) ────────────────────────────
 
   private get storageKey(): string {
-    return `uwc-review:${this.data?.submission.broker_reference ?? 'unknown'}`;
+    return `uwc-review:${this.data?.submission.broker_reference ?? 'unknown'}:${this.kind}`;
   }
 
   private persist(): void {

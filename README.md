@@ -25,9 +25,13 @@ with a fully local Docker equivalent so it runs end-to-end on one machine.
 3. Look at the **Prior Approvals** pane: one precedent is relevant but narrower, the other is a different line of business and is flagged **not relevant**. This is the guard against citing the wrong precedent.
 4. Accept, reject or modify a few findings, add a note, then make a submission decision (accepting with red lines open triggers a warning).
 5. Click **Export audit log** to download every decision with timestamps.
+6. Click **Review your documents**, then **Replay a sample review**. It plays back a recorded run
+   where the broker wording was uploaded as a scanned, image-only PDF: OCR, comparison, red lines,
+   precedents. The **Read from** strip then shows which file came through OCR, and with what confidence.
 
 > The demo serves the `findings.json` that the pipeline produced; it does not call
-> Azure OpenAI live, so it costs nothing and can't go down with an API key. Decisions are
+> Azure OpenAI live, so it costs nothing and can't go down with an API key. The hosted demo
+> can't process your own files; for that, run the app locally (below). Decisions are
 > stored in your browser only (localStorage). Run the pipeline yourself (below) to
 > regenerate the findings.
 

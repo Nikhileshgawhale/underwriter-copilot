@@ -23,7 +23,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
-      "confidence": 0.96
+      "confidence": 0.96,
+      "evidence_verified": true
     },
     {
       "finding_id": "F-002",
@@ -42,7 +43,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
-      "confidence": 0.98
+      "confidence": 0.98,
+      "evidence_verified": true
     },
     {
       "finding_id": "F-003",
@@ -61,7 +63,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
-      "confidence": 0.95
+      "confidence": 0.95,
+      "evidence_verified": true
     },
     {
       "finding_id": "F-004",
@@ -80,7 +83,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
-      "confidence": 0.97
+      "confidence": 0.97,
+      "evidence_verified": true
     },
     {
       "finding_id": "F-005",
@@ -99,7 +103,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
-      "confidence": 0.97
+      "confidence": 0.97,
+      "evidence_verified": true
     },
     {
       "finding_id": "F-006",
@@ -118,7 +123,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "DECLINE / REFER TO UNDERWRITING COMMITTEE \u2014 this clause breaches an absolute red line. Broker must remove or amend before cover can be offered.",
-      "confidence": 0.96
+      "confidence": 0.96,
+      "evidence_verified": true
     },
     {
       "finding_id": "F-007",
@@ -135,7 +141,8 @@
       ],
       "prior_approval_verdict": "ORION-UK-TPI-2024-118 (Technology Professional Indemnity): similarity 72%, scope NARROWER. Orion precedent covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. However it is materially narrower: (a) only UK/EU incorporated entities; (b) \u226415% revenue threshold vs broke | HELIX-UK-DO-2023-041 (Directors & Officers): NOT RELEVANT \u2014 Helix precedent is a Directors & Officers (D&O) policy \u2014 different line of business from the current Technology Professi",
       "recommended_action": "NEGOTIATE \u2014 a narrower version has been approved previously (ORION-UK-TPI-2024-118). Current ask is broader; discuss reduced terms with broker.",
-      "confidence": 0.9
+      "confidence": 0.9,
+      "evidence_verified": true
     }
   ],
   "precedents": [
@@ -156,6 +163,77 @@
       "scope": "N/A",
       "note": "Directors & Officers (D&O) policy \u2014 different line of business from this Technology PI submission. The approved defence-costs clause is not analogous. Should NOT be cited.",
       "caution": "Underwriting note: not transferable to a TechPI risk without separate underwriting review."
+    }
+  ],
+  "source_documents": [
+    {
+      "name": "01_schedule.docx",
+      "role": "schedule",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 444
+    },
+    {
+      "name": "02_broker_wording.docx",
+      "role": "broker",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 1379
+    },
+    {
+      "name": "03_endorsement_acquired_entities.docx",
+      "role": "endorsement",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 453
+    },
+    {
+      "name": "04_endorsement_cyber_media.docx",
+      "role": "endorsement",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 420
+    },
+    {
+      "name": "05_standard_wording.docx",
+      "role": "standard",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 1804
+    },
+    {
+      "name": "06_red_lines.xlsx",
+      "role": "red_lines",
+      "method": "xlsx",
+      "items": 6
+    },
+    {
+      "name": "07_prior_approval_orion.docx",
+      "role": "prior_approval",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 579
+    },
+    {
+      "name": "08_prior_approval_helix.docx",
+      "role": "prior_approval",
+      "method": "docx",
+      "pages": 1,
+      "ocr_pages": [],
+      "ocr_confidence": null,
+      "characters": 463
     }
   ]
 }

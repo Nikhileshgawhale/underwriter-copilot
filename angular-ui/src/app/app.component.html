@@ -3,12 +3,10 @@
     <span class="logo">UWC</span>
     <span class="app-name">Underwriter Copilot — AI-Assisted Policy Wording Review</span>
   </div>
-  @if (health) {
-    <nav class="top-actions">
-      <button class="top-btn" [class.on]="view === 'upload'" (click)="view = 'upload'">⬆ Review your documents</button>
-      <button class="top-btn" [class.on]="view === 'review' && isSample" (click)="loadSample()">Sample submission</button>
-    </nav>
-  }
+  <nav class="top-actions">
+    <button class="top-btn" [class.on]="view === 'upload'" (click)="view = 'upload'">⬆ Review your documents</button>
+    <button class="top-btn" [class.on]="view === 'review' && kind === 'sample'" (click)="cancelPolling(); loadSample()">Sample submission</button>
+  </nav>
   <div class="ai-disclaimer">
     AI-Assisted Review — all findings require underwriter confirmation. You have final authority.
   </div>
@@ -19,27 +17,37 @@
     <strong>Live demo</strong> — a synthetic Technology PI submission, reviewed by the AI pipeline ahead of time
     (the output is the <code>findings.json</code> it produced). Try it: open a finding, accept/reject/modify it, then
     <em>Export audit log</em>. Your decisions are kept in this browser only.
-    To review your own documents (including scanned PDFs, via OCR), run the app locally with one command.
-    <a href="https://github.com/Nikhileshgawhale/underwriter-copilot#run-it-on-your-own-documents" target="_blank" rel="noopener">How →</a>
+    <em>Review your documents</em> shows the upload flow, with a replay of a scanned PDF going through OCR.
+    <a href="https://github.com/Nikhileshgawhale/underwriter-copilot#run-it-on-your-own-documents" target="_blank" rel="noopener">Run it on your own files →</a>
     <button class="banner-close" (click)="bannerOpen = false" aria-label="Dismiss">✕</button>
   </div>
 }
 
-@if (view === 'upload' && health) {
+@if (view === 'upload') {
   <section class="upload-view">
     <h2>Review your own submission</h2>
     <p class="upload-intro">
       Upload the broker's wording, your standard wording and your red lines. DOCX, PDF and scanned PDFs or
       images all work: scanned pages are read with OCR (Tesseract). Files stay on this machine; only the
-      extracted clause text is sent to the model
-      @if (health.model) { (<code>{{ health.model }}</code>) }.
+      extracted clause text is sent to the model@if (health?.model) {&nbsp;(<code>{{ health?.model }}</code>)}.
     </p>
 
-    @if (!health.llm_configured) {
+    @if (demoMode) {
+      <div class="demo-box">
+        <div class="demo-box-text">
+          <strong>This hosted demo has no server, so it can't process your files.</strong>
+          Watch a recorded run instead: the broker wording uploaded as a <em>scanned, image-only PDF</em>, read with
+          OCR, then compared, checked against red lines and matched to prior approvals. To review your own documents,
+          run the app on your machine with one command
+          (<a href="https://github.com/Nikhileshgawhale/underwriter-copilot#run-it-on-your-own-documents" target="_blank" rel="noopener">instructions</a>).
+        </div>
+        <button class="btn btn-run" [disabled]="replaying" (click)="replaySample()">▶ Replay a sample review</button>
+      </div>
+    } @else if (health && !health.llm_configured) {
       <div class="upload-warn">No LLM is configured on the server. Add <code>OPENAI_API_KEY</code> (or
         <code>OPENAI_BASE_URL</code> for a local model) to <code>.env</code> and restart.</div>
     }
-    @if (!health.ocr_available) {
+    @if (health && !health.ocr_available) {
       <div class="upload-warn soft">Tesseract isn't installed, so scanned files can't be read. DOCX and text PDFs
         still work. The Docker image includes Tesseract.</div>
     }
@@ -48,39 +56,41 @@
       <label class="drop">
         <span class="dl">Broker wording <em>required</em></span>
         <span class="dh">Base wording first, then any endorsements</span>
-        <input type="file" multiple [accept]="wordingAccept" (change)="pick('broker', $event)">
+        <input type="file" [disabled]="demoMode" multiple [accept]="wordingAccept" (change)="pick('broker', $event)">
         <span class="dn">{{ fileNames('broker') || 'Choose files…' }}</span>
       </label>
       <label class="drop">
         <span class="dl">Standard wording <em>required</em></span>
         <span class="dh">Your insurer's standard position</span>
-        <input type="file" multiple [accept]="wordingAccept" (change)="pick('standard', $event)">
+        <input type="file" [disabled]="demoMode" multiple [accept]="wordingAccept" (change)="pick('standard', $event)">
         <span class="dn">{{ fileNames('standard') || 'Choose files…' }}</span>
       </label>
       <label class="drop">
         <span class="dl">Red lines <em>required</em></span>
         <span class="dh">XLSX/CSV (RedLineID, Category, Narrative Statement…) or one "RL-01: …" per line</span>
-        <input type="file" [accept]="accept" (change)="pick('red_lines', $event)">
+        <input type="file" [disabled]="demoMode" [accept]="accept" (change)="pick('red_lines', $event)">
         <span class="dn">{{ fileNames('red_lines') || 'Choose a file…' }}</span>
       </label>
       <label class="drop">
         <span class="dl">Prior approvals <em class="opt">optional</em></span>
         <span class="dh">Earlier approved concessions to check as precedents</span>
-        <input type="file" multiple [accept]="wordingAccept" (change)="pick('priors', $event)">
+        <input type="file" [disabled]="demoMode" multiple [accept]="wordingAccept" (change)="pick('priors', $event)">
         <span class="dn">{{ fileNames('priors') || 'Choose files…' }}</span>
       </label>
       <label class="drop">
         <span class="dl">Schedule <em class="opt">optional</em></span>
         <span class="dh">Insured, reference, period ("Key: Value" lines or a table)</span>
-        <input type="file" [accept]="wordingAccept" (change)="pick('schedule', $event)">
+        <input type="file" [disabled]="demoMode" [accept]="wordingAccept" (change)="pick('schedule', $event)">
         <span class="dn">{{ fileNames('schedule') || 'Choose a file…' }}</span>
       </label>
     </div>
 
-    <div class="upload-actions">
-      <button class="btn btn-run" [disabled]="!canSubmit || !health.llm_configured" (click)="startReview()">Run review</button>
-      <span class="upload-note">Max {{ health.max_upload_mb }} MB per file. A typical wording takes 1–3 minutes.</span>
-    </div>
+    @if (health) {
+      <div class="upload-actions">
+        <button class="btn btn-run" [disabled]="!canSubmit || !health.llm_configured" (click)="startReview()">Run review</button>
+        <span class="upload-note">Max {{ health.max_upload_mb }} MB per file. A typical wording takes 1–3 minutes.</span>
+      </div>
+    }
 
     @if (job) {
       <div class="job">
@@ -110,6 +120,10 @@
     <div class="meta-item"><div class="label">Period</div><div class="value">{{ data.submission.period || '—' }}</div></div>
   </section>
 
+  @if (data.replay) {
+    <div class="replay-note">▶ Replay of a recorded run. {{ data.replay.note }}
+      <button class="link-btn" (click)="view = 'upload'">Replay again</button></div>
+  }
   @if (data.source_documents?.length) {
     <section class="src-docs">
       <span class="src-title">Read from</span>
