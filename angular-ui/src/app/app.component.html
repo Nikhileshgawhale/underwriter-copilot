@@ -8,8 +8,18 @@
   </div>
 </header>
 
+@if (bannerOpen) {
+  <div class="demo-banner" role="note">
+    <strong>Live demo</strong> — a synthetic Technology PI submission, reviewed by the AI pipeline ahead of time
+    (the output is the <code>findings.json</code> it produced). Try it: open a finding, accept/reject/modify it, then
+    <em>Export audit log</em>. Your decisions are kept in this browser only.
+    <a href="https://github.com/Nikhileshgawhale/underwriter-copilot" target="_blank" rel="noopener">Source &amp; architecture →</a>
+    <button class="banner-close" (click)="bannerOpen = false" aria-label="Dismiss">✕</button>
+  </div>
+}
+
 @if (loadError) {
-  <div class="empty-state">Could not load findings.json. Run <code>ng serve</code> from the angular-ui folder.</div>
+  <div class="empty-state">Could not load <code>findings.json</code>. If running locally, start the console with <code>npm start</code> from the <code>angular-ui</code> folder.</div>
 } @else if (data) {
 
   <section class="meta-strip">
@@ -110,12 +120,18 @@
     <!-- Precedents -->
     <aside class="precedent-pane">
       <div class="pane-header">Prior Approvals</div>
+      @if (!precedents.length) {
+        <div class="precedent-empty">No prior approvals were retrieved for this submission.</div>
+      }
       @for (p of precedents; track p.ref) {
         <div class="prec-card" [class.relevant]="p.relevant" [class.irrelevant]="!p.relevant">
           <div class="ph">
             <span>{{ p.ref }}</span>
             <span>{{ p.relevant ? 'RELEVANT' : 'NOT RELEVANT' }}</span>
           </div>
+          @if (citedByActive(p)) {
+            <div class="cited">Cited by {{ activeId }}</div>
+          }
           <div class="pbody">
             <div><strong>LOB:</strong> {{ p.lob }} &nbsp; · &nbsp; <strong>Scope:</strong> {{ p.scope }}</div>
             <div class="pmeta">Semantic similarity: {{ (p.similarity * 100) | number:'1.0-0' }}%
@@ -138,7 +154,10 @@
     <span class="decision-progress">
       {{ reviewedCount }} of {{ findings.length }} findings reviewed
       @if (submissionDecision) { · Decision recorded: {{ decisionLabel }} at {{ lastDecisionTime }} }
+      · {{ audit.length }} audit event{{ audit.length === 1 ? '' : 's' }}
     </span>
+    <button class="btn btn-save" (click)="exportAudit()">⬇ Export audit log</button>
+    <button class="btn btn-ghost" (click)="resetReview()" title="Clear decisions, notes and audit trail">Reset</button>
   </footer>
 
 } @else {

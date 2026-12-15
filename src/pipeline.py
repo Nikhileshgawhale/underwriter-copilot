@@ -85,7 +85,7 @@ def run(output: str | None = None, json_only: bool = False) -> dict:
     # ── Stage 6: assemble findings → MongoDB + Kafka ─────────────────────────
     print("  [6/6] Assembling findings …")
     findings = assemble_findings(diffs, violations, precedents, submission)
-    report = json.loads(export_json(findings, submission))
+    report = json.loads(export_json(findings, submission, precedents))
     mongo_store.save_findings(submission_ref, report)
     kafka_bus.publish(config.TOPIC_FINDINGS, submission_ref, {"findings": len(findings)})
     sql_audit.log(submission_ref, "assemble", meta={"findings": len(findings)})

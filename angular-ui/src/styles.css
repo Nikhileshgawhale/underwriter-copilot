@@ -1,7 +1,7 @@
 /* Global styles for the Angular underwriter review console */
 :root {
-  --chubb-blue: #003A70;
-  --chubb-blue-light: #1a5490;
+  --brand-blue: #003A70;
+  --brand-blue-light: #1a5490;
   --red: #C0000A;
   --red-bg: #FDECEC;
   --amber: #BF6000;
@@ -36,7 +36,7 @@ app-root {
 
 /* ── Top bar ───────────────────────────────────────── */
 .topbar {
-  background: var(--chubb-blue);
+  background: var(--brand-blue);
   color: #fff;
   display: flex;
   align-items: center;
@@ -50,7 +50,7 @@ app-root {
   letter-spacing: 2px;
   font-size: 20px;
   background: #fff;
-  color: var(--chubb-blue);
+  color: var(--brand-blue);
   padding: 2px 10px;
   border-radius: 3px;
 }
@@ -77,7 +77,7 @@ app-root {
 }
 .meta-item .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
 .meta-item .value { font-size: 14px; font-weight: 600; margin-top: 2px; }
-.meta-item .value.lob { color: var(--chubb-blue); }
+.meta-item .value.lob { color: var(--brand-blue); }
 .meta-item .value .auto { font-size: 10px; color: var(--text-muted); }
 
 /* ── Layout ────────────────────────────────────────── */
@@ -119,7 +119,7 @@ app-root {
   transition: background .12s;
 }
 .finding-card:hover { background: var(--grey-bg); }
-.finding-card.active { background: #eaf1f8; border-left-color: var(--chubb-blue); }
+.finding-card.active { background: #eaf1f8; border-left-color: var(--brand-blue); }
 .finding-card.sev-RED_LINE { border-left-color: var(--red); }
 .finding-card.active.sev-RED_LINE { background: var(--red-bg); }
 .finding-card.sev-MATERIAL { border-left-color: var(--amber); }
@@ -148,7 +148,7 @@ app-root {
 .status-tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 3px; margin-left:auto; text-transform: uppercase; }
 .status-tag.accepted { background:#e3f3e8; color:var(--green); }
 .status-tag.rejected { background:#f0e3e3; color:var(--red); }
-.status-tag.modified { background:#eaf1f8; color:var(--chubb-blue); }
+.status-tag.modified { background:#eaf1f8; color:var(--brand-blue); }
 
 /* ── Detail pane ───────────────────────────────────── */
 .detail-pane { overflow-y: auto; padding: 0; background: var(--grey-bg); }
@@ -156,7 +156,7 @@ app-root {
 .detail-header {
   background: #fff; padding: 16px 22px; border-bottom: 1px solid var(--border);
 }
-.detail-header h2 { font-size: 17px; color: var(--chubb-blue); }
+.detail-header h2 { font-size: 17px; color: var(--brand-blue); }
 .detail-header .sub { color: var(--text-muted); font-size: 13px; margin-top: 3px; }
 .detail-body { padding: 22px; }
 
@@ -171,7 +171,7 @@ app-root {
 .clause-box { background: #fff; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
 .clause-box .ch { padding: 8px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); }
 .clause-box.broker .ch { background: var(--red-bg); color: var(--red); }
-.clause-box.standard .ch { background: #eaf1f8; color: var(--chubb-blue); }
+.clause-box.standard .ch { background: #eaf1f8; color: var(--brand-blue); }
 .clause-box .cbody { padding: 14px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; font-family: Georgia, serif; }
 mark { background: #ffe89e; padding: 1px 2px; border-radius: 2px; font-weight: 600; }
 .clause-box.standard mark { background: #c7e0f7; }
@@ -194,12 +194,12 @@ mark { background: #ffe89e; padding: 1px 2px; border-radius: 2px; font-weight: 6
 .btn-accept.on { background: var(--green); color: #fff; }
 .btn-reject { border-color: var(--red); color: var(--red); }
 .btn-reject.on { background: var(--red); color: #fff; }
-.btn-modify { border-color: var(--chubb-blue); color: var(--chubb-blue); }
-.btn-modify.on { background: var(--chubb-blue); color: #fff; }
+.btn-modify { border-color: var(--brand-blue); color: var(--brand-blue); }
+.btn-modify.on { background: var(--brand-blue); color: #fff; }
 .feedback-note { margin-top: 10px; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-family: inherit; font-size: 13px; resize: vertical; min-height: 50px; }
 .save-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.btn-save { border-color: var(--chubb-blue); color: var(--chubb-blue); padding: 6px 14px; font-size: 12px; }
-.btn-save:hover { background: var(--chubb-blue); color: #fff; }
+.btn-save { border-color: var(--brand-blue); color: var(--brand-blue); padding: 6px 14px; font-size: 12px; }
+.btn-save:hover { background: var(--brand-blue); color: #fff; }
 .save-status { font-size: 12px; color: var(--green); font-weight: 600; }
 
 /* ── Precedent pane ────────────────────────────────── */
@@ -213,15 +213,15 @@ mark { background: #ffe89e; padding: 1px 2px; border-radius: 2px; font-weight: 6
 .prec-card .pmeta { font-size: 11px; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .prec-card .note { margin-top: 8px; }
 .sim-bar { height: 6px; background: #eef0f2; border-radius: 3px; margin-top: 4px; overflow: hidden; }
-.sim-fill { height: 100%; background: var(--chubb-blue); }
+.sim-fill { height: 100%; background: var(--brand-blue); }
 .caution { background: var(--amber-bg); color: var(--amber); font-size: 11px; padding: 7px 10px; border-radius: 4px; margin-top: 8px; line-height: 1.4; }
 
 /* ── Decision bar ──────────────────────────────────── */
 .decision-bar {
-  background: #fff; border-top: 2px solid var(--chubb-blue); padding: 12px 22px;
+  background: #fff; border-top: 2px solid var(--brand-blue); padding: 12px 22px;
   display: flex; align-items: center; gap: 12px; flex-shrink: 0;
 }
-.decision-label { font-weight: 700; color: var(--chubb-blue); }
+.decision-label { font-weight: 700; color: var(--brand-blue); }
 .btn-decline { border-color: var(--red); color: var(--red); }
 .btn-refer { border-color: var(--amber); color: var(--amber); }
 .decision-bar .btn.chosen { color: #fff; }
@@ -229,3 +229,20 @@ mark { background: #ffe89e; padding: 1px 2px; border-radius: 2px; font-weight: 6
 .decision-bar .btn-refer.chosen { background: var(--amber); border-color: var(--amber); }
 .decision-bar .btn-decline.chosen { background: var(--red); border-color: var(--red); }
 .decision-progress { margin-left: auto; font-size: 12px; color: var(--text-muted); }
+
+/* ── Demo banner ───────────────────────────────────── */
+.demo-banner {
+  background: #FFF8E1; border-bottom: 1px solid #F0D68A; color: #5c4400;
+  padding: 8px 44px 8px 20px; font-size: 12.5px; line-height: 1.5; position: relative; flex-shrink: 0;
+}
+.demo-banner code { background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 3px; }
+.demo-banner a { color: var(--brand-blue); font-weight: 600; margin-left: 6px; }
+.banner-close {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  border: none; background: transparent; cursor: pointer; font-size: 14px; color: #5c4400;
+}
+.prec-card .cited {
+  background: var(--brand-blue); color: #fff; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .4px; padding: 3px 12px; text-transform: uppercase;
+}
+.btn-ghost { color: var(--text-muted); padding: 6px 12px; font-size: 12px; }

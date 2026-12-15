@@ -170,7 +170,36 @@ def render_console_report(findings: List[Finding], submission: ParsedSubmission)
     return "\n".join(lines)
 
 
-def export_json(findings: List[Finding], submission: ParsedSubmission) -> str:
+def _precedent_records(precedents: Optional[Dict[str, List[PrecedentMatch]]]) -> List[dict]:
+    """One record per prior approval, keeping the strongest match across findings."""
+    best: Dict[str, PrecedentMatch] = {}
+    for matches in (precedents or {}).values():
+        for pm in matches:
+            ref = pm.prior_approval.reference
+            if ref not in best or pm.similarity_score > best[ref].similarity_score:
+                best[ref] = pm
+    records = [
+        {
+            "ref": ref,
+            "lob": pm.prior_approval.lob,
+            "relevant": pm.relevant,
+            "similarity": round(pm.similarity_score, 2),
+            "scope": pm.scope_verdict if pm.relevant else "N/A",
+            "note": pm.relevance_note,
+            "caution": pm.caution,
+        }
+        for ref, pm in best.items()
+    ]
+    # Relevant precedents first, then by similarity
+    records.sort(key=lambda r: (not r["relevant"], -r["similarity"]))
+    return records
+
+
+def export_json(
+    findings: List[Finding],
+    submission: ParsedSubmission,
+    precedents: Optional[Dict[str, List[PrecedentMatch]]] = None,
+) -> str:
     output = {
         "submission": {
             "insured": submission.schedule.get("Insured", ""),
@@ -196,5 +225,6 @@ def export_json(findings: List[Finding], submission: ParsedSubmission) -> str:
             }
             for f in findings
         ],
+        "precedents": _precedent_records(precedents),
     }
     return json.dumps(output, indent=2)

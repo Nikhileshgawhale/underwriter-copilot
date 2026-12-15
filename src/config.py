@@ -74,7 +74,12 @@ TOPIC_FINDINGS   = "findings.assembled"
 # ── Document paths ────────────────────────────────────────────────────────────
 BASE_DIR = pathlib.Path(__file__).parent.parent
 
-DOCS = {
+# The original case-study documents are private and git-ignored. If they are
+# present in the repo root they are used; otherwise the pipeline falls back to
+# the synthetic sample submission in samples/ (regenerate with
+# `python samples/build_samples.py`). Set DOCS_DIR to point at your own set
+# (same filenames as samples/).
+_PRIVATE_DOCS = {
     "submission_schedule":     BASE_DIR / "01_Submission_Schedule.docx",
     "broker_base_wording":     BASE_DIR / "02_Broker_Base_Wording.docx",
     "endorsement_01":          BASE_DIR / "03_Endorsement_01_AcquiredEntities.docx",
@@ -84,3 +89,21 @@ DOCS = {
     "prior_approval_orion":    BASE_DIR / "07_Prior_Approval_Orion.docx",
     "prior_approval_helix":    BASE_DIR / "08_Prior_Approval_Helix.docx",
 }
+
+_SAMPLES_DIR = pathlib.Path(os.getenv("DOCS_DIR", BASE_DIR / "samples"))
+_SAMPLE_DOCS = {
+    "submission_schedule":     _SAMPLES_DIR / "01_schedule.docx",
+    "broker_base_wording":     _SAMPLES_DIR / "02_broker_wording.docx",
+    "endorsement_01":          _SAMPLES_DIR / "03_endorsement_acquired_entities.docx",
+    "endorsement_04":          _SAMPLES_DIR / "04_endorsement_cyber_media.docx",
+    "standard_wording":        _SAMPLES_DIR / "05_standard_wording.docx",
+    "red_lines":               _SAMPLES_DIR / "06_red_lines.xlsx",
+    "prior_approval_orion":    _SAMPLES_DIR / "07_prior_approval_orion.docx",
+    "prior_approval_helix":    _SAMPLES_DIR / "08_prior_approval_helix.docx",
+}
+
+DOCS = (
+    _PRIVATE_DOCS
+    if not os.getenv("DOCS_DIR") and all(p.exists() for p in _PRIVATE_DOCS.values())
+    else _SAMPLE_DOCS
+)

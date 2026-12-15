@@ -137,5 +137,25 @@
       "recommended_action": "NEGOTIATE \u2014 a narrower version has been approved previously (ORION-UK-TPI-2024-118). Current ask is broader; discuss reduced terms with broker.",
       "confidence": 0.9
     }
+  ],
+  "precedents": [
+    {
+      "ref": "ORION-UK-TPI-2024-118",
+      "lob": "Technology Professional Indemnity",
+      "relevant": true,
+      "similarity": 0.72,
+      "scope": "NARROWER",
+      "note": "Covers newly acquired subsidiaries under UK TechPI \u2014 same line of business. But materially narrower: (a) UK/EU entities only; (b) \u226415% revenue threshold vs broker's 35%; (c) 60-day notification vs 120; (d) excludes prior acts.",
+      "caution": "Approval is binding for Orion risk only; must be assessed on its own merits for any other insured."
+    },
+    {
+      "ref": "HELIX-UK-DO-2023-041",
+      "lob": "Directors & Officers",
+      "relevant": false,
+      "similarity": 0.21,
+      "scope": "N/A",
+      "note": "Directors & Officers (D&O) policy \u2014 different line of business from this Technology PI submission. The approved defence-costs clause is not analogous. Should NOT be cited.",
+      "caution": "Underwriting note: not transferable to a TechPI risk without separate underwriting review."
+    }
   ]
 }
