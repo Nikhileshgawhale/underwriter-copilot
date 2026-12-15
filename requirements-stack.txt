@@ -1,0 +1,8 @@
+# Extra packages for the full event-driven stack (python -m src.pipeline).
+-r requirements.txt
+numpy>=1.26.0
+azure-storage-blob>=12.19.0      # Azure Blob Storage (+ Azurite emulator)
+azure-search-documents>=11.5.0   # Azure AI Search (vector + hybrid)
+pymongo>=4.7.0                   # MongoDB
+pymssql>=2.3.0                   # Azure SQL / SQL Server
+kafka-python>=2.0.2              # Apache Kafka

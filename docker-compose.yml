@@ -1,10 +1,31 @@
-# Real local instances of the production technology stack.
-# Same SDKs / wire-protocol as the managed Azure services — point the
-# endpoints at Azure to go to production with no code change.
+# `docker compose up`                 → the web app at http://localhost:8000
+#                                       (upload documents, OCR, review console)
+# `docker compose --profile stack up -d` → also the local production stack
+#                                       (Kafka, MongoDB, SQL Server, Azurite) for
+#                                       `python -m src.pipeline`
+#
+# The stack services are real local instances with the same SDKs / wire
+# protocol as the managed Azure services — point the endpoints at Azure to go
+# to production with no code change.
 services:
+
+  # Web app: FastAPI + Tesseract OCR + the Angular review console
+  app:
+    build: .
+    container_name: underwriter-copilot
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    # Lets the container reach a model running on your machine (e.g. Ollama at
+    # OPENAI_BASE_URL=http://host.docker.internal:11434/v1)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   # Apache Kafka (KRaft mode, single broker) — event streaming between services
   kafka:
+    profiles: ["stack"]
     image: apache/kafka:3.7.0
     container_name: policyreview-kafka
     ports:
@@ -25,6 +46,7 @@ services:
 
   # MongoDB — document storage (parsed clauses, findings reports)
   mongodb:
+    profiles: ["stack"]
     image: mongo:7
     container_name: policyreview-mongo
     ports:
@@ -33,6 +55,7 @@ services:
   # Azure SQL — relational data + audit trail. Real SQL Server engine
   # (same T-SQL surface as Azure SQL Database).
   sqlserver:
+    profiles: ["stack"]
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: policyreview-sql
     ports:
@@ -45,6 +68,7 @@ services:
   # Azurite — Microsoft's official Azure Blob Storage emulator.
   # Identical SDK/REST API to Azure Blob Storage.
   azurite:
+    profiles: ["stack"]
     image: mcr.microsoft.com/azure-storage/azurite:latest
     container_name: policyreview-azurite
     ports:

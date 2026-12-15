@@ -202,7 +202,7 @@ def retrieve_precedents(
     for diff in diffs:
         try:
             if use_search:
-                query_text = f"{diff.submission_clause} {diff.evidence_broker}"
+                query_text = f"{diff.broker_clause.title} {diff.evidence_broker}"
                 qvec = llm_client.embed([query_text])[0]
                 hits = search_index.hybrid_search(query_text, qvec, k=len(by_ref))
                 candidates = [by_ref[h["ref"]] for h in hits if h["ref"] in by_ref]

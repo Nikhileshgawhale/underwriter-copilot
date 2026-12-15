@@ -29,6 +29,7 @@ class Finding:
     prior_approval_verdict: str     # plain-English summary
     recommended_action: str
     confidence: float
+    evidence_verified: bool = True
 
 
 def _recommended_action(severity: str, red_lines: List[str], precedents: List[PrecedentMatch]) -> str:
@@ -112,6 +113,7 @@ def assemble_findings(
             prior_approval_verdict=_prior_approval_verdict(prec_matches),
             recommended_action=_recommended_action(severity, [v.red_line.id for v in rl_violations], prec_matches),
             confidence=diff.confidence,
+            evidence_verified=diff.evidence_verified,
         )
         findings.append(finding)
 
@@ -195,6 +197,31 @@ def _precedent_records(precedents: Optional[Dict[str, List[PrecedentMatch]]]) ->
     return records
 
 
+def render_report_dict(report: dict) -> str:
+    """Console rendering of an exported report (dict form, as in findings.json)."""
+    sub, findings = report["submission"], report["findings"]
+    sep = "─" * 100
+    lines = [sep, "  AI-ASSISTED POLICY WORDING REVIEW — FINDINGS REPORT", sep,
+             f"  Insured:          {sub.get('insured') or 'N/A'}",
+             f"  Broker Reference: {sub.get('broker_reference') or 'N/A'}",
+             f"  Inferred LOB:     {sub.get('inferred_lob')}",
+             f"  Total findings:   {len(findings)}", sep, ""]
+    for f in findings:
+        flag = "" if f.get("evidence_verified", True) else "  ⚠ evidence not found verbatim"
+        lines += [
+            f"  [{f['finding_id']}] {f['severity']}  |  Confidence: {f['confidence']:.0%}{flag}",
+            f"  Clause:      {f['submission_clause']}",
+            f"  Why:         {f['why_it_matters']}",
+            f"  Broker:      \"{f['evidence_broker'][:180]}\"",
+            f"  Standard:    \"{f['evidence_standard'][:180]}\"",
+        ]
+        if f["red_line_ids"]:
+            lines.append(f"  Red lines:   {', '.join(f['red_line_ids'])}")
+        lines += [f"  Action:      {f['recommended_action']}", ""]
+    lines += [sep, "  AI-assisted analysis — every finding requires underwriter review.", sep]
+    return "\n".join(lines)
+
+
 def export_json(
     findings: List[Finding],
     submission: ParsedSubmission,
@@ -222,6 +249,7 @@ def export_json(
                 "prior_approval_verdict": f.prior_approval_verdict,
                 "recommended_action": f.recommended_action,
                 "confidence": f.confidence,
+                "evidence_verified": f.evidence_verified,
             }
             for f in findings
         ],

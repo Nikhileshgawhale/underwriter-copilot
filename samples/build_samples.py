@@ -7,15 +7,23 @@ submission so the parser, comparator, red-line detector and precedent
 retriever all have realistic input.
 
     python samples/build_samples.py        # writes the .docx / .xlsx files next to this script
+                                           # (run from the repo root)
+
+02_broker_wording_SCANNED.pdf is the broker wording as a scanned, image-only
+PDF: upload it instead of the DOCX to see the OCR path.
 """
 from __future__ import annotations
 
+import random
+import textwrap
+import sys
 from pathlib import Path
 
 import openpyxl
 from docx import Document
 
 OUT = Path(__file__).parent
+sys.path.insert(0, str(OUT.parent))
 
 
 def _wording(path: Path, title: str, clauses: list[tuple[str, str, list[str]]]) -> None:
@@ -218,6 +226,58 @@ def prior_approvals() -> None:
         "D&O-specific concession. Not transferable to other lines of business without separate underwriting review.")
 
 
+def _font(size: int):
+    from PIL import ImageFont
+    for name in ("DejaVuSerif.ttf", "times.ttf", "DejaVuSans.ttf", "arial.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def scanned_broker_wording() -> None:
+    """The broker wording as an image-only PDF, like a scanned paper copy —
+    no text layer, slight skew and speckle — to exercise the OCR path."""
+    import pymupdf
+    from PIL import Image, ImageDraw, ImageFilter
+
+    from src.ocr import _extract_docx  # reuse the DOCX reader for the source text
+
+    rng = random.Random(7)
+    text = _extract_docx(OUT / "02_broker_wording.docx").text
+    lines: list[str] = []
+    for para in text.splitlines():
+        lines += textwrap.wrap(para, 78) or [""]
+        lines.append("")
+
+    w, h, margin, lh = 1700, 2200, 130, 46          # ~200 dpi A4-ish page
+    font = _font(30)
+    pages, y, img, draw = [], margin, None, None
+    for line in lines:
+        if img is None or y > h - margin:
+            if img is not None:
+                pages.append(img)
+            img = Image.new("L", (w, h), 255)
+            draw = ImageDraw.Draw(img)
+            y = margin
+        draw.text((margin, y), line, fill=25, font=font)
+        y += lh
+    pages.append(img)
+
+    pdf = pymupdf.open()
+    for page_img in pages:
+        for _ in range(1800):                        # scanner speckle
+            page_img.putpixel((rng.randrange(w), rng.randrange(h)), rng.randrange(120, 230))
+        page_img = page_img.rotate(0.6, expand=False, fillcolor=255).filter(ImageFilter.GaussianBlur(0.6))
+        out = OUT / "_page.jpg"
+        page_img.save(out, quality=60)
+        page = pdf.new_page(width=595, height=842)
+        page.insert_image(page.rect, filename=str(out))
+        out.unlink()
+    pdf.save(OUT / "02_broker_wording_SCANNED.pdf")
+
+
 if __name__ == "__main__":
     schedule()
     broker_wording()
@@ -226,4 +286,5 @@ if __name__ == "__main__":
     standard_wording()
     red_lines()
     prior_approvals()
+    scanned_broker_wording()
     print(f"Sample documents written to {OUT}")

@@ -30,6 +30,46 @@ class ClauseDiff:
     evidence_standard: str                   # exact quote from standard (or "N/A")
     severity: str                            # "RED_LINE", "MATERIAL", "MINOR"
     confidence: float                        # 0–1
+    evidence_verified: bool = True           # both quotes found verbatim in their source clause
+
+
+# A finding whose quotes cannot be found in the source text may rest on a
+# paraphrase or a hallucination: never let it look more certain than this.
+UNVERIFIED_CONFIDENCE_CAP = 0.5
+
+
+def _canon(text: str) -> str:
+    """Lower-case, unify quotes/dashes, collapse whitespace, drop trailing ellipses."""
+    text = (text or "").lower()
+    for a, b in (("\u2018", "'"), ("\u2019", "'"), ("\u201c", '"'), ("\u201d", '"'),
+                 ("\u2013", "-"), ("\u2014", "-")):
+        text = text.replace(a, b)
+    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"(\s*(\.\.\.|\u2026))+$", "", text).strip(" \"'")
+
+
+def quote_in_source(quote: str, source: str) -> bool:
+    """True when the quote appears verbatim (modulo whitespace/case/quote style)
+    in the source text. A quote cut with '...' is checked part by part."""
+    q, src = _canon(quote), _canon(source)
+    if not q:
+        return False
+    parts = [p.strip(" \"'") for p in re.split(r"\.\.\.|\u2026", q) if p.strip(" \"'")]
+    return all(p in src for p in parts)
+
+
+def verify_evidence(diff: "ClauseDiff") -> "ClauseDiff":
+    """Check both quotes against their source clauses; cap confidence if either fails."""
+    broker_ok = quote_in_source(diff.evidence_broker, diff.broker_clause.body)
+    std = diff.evidence_standard or ""
+    if diff.standard_clause is None or std.upper().startswith("N/A"):
+        std_ok = True
+    else:
+        std_ok = quote_in_source(std, diff.standard_clause.body)
+    diff.evidence_verified = broker_ok and std_ok
+    if not diff.evidence_verified:
+        diff.confidence = min(diff.confidence, UNVERIFIED_CONFIDENCE_CAP)
+    return diff
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -246,7 +286,7 @@ def compare_clauses(submission: ParsedSubmission) -> List[ClauseDiff]:
             continue
 
         if diff:
-            diffs.append(diff)
+            diffs.append(verify_evidence(diff))
             finding_counter += 1
 
     # Deduplicate findings with identical evidence_broker

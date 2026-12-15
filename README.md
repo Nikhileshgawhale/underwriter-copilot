@@ -1,9 +1,11 @@
 # AI-Assisted Insurance Policy Wording Review
 
+[![CI](https://github.com/Nikhileshgawhale/underwriter-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikhileshgawhale/underwriter-copilot/actions/workflows/ci.yml)
+
 **▶ Live demo:** <!-- LIVE_DEMO_URL --> _(review console with a pre-computed sample submission; no login needed)_
 
 An AI-assisted system that helps an underwriter review broker-submitted policy
-wording: it parses the documents, compares each clause against the insurer's
+wording: it reads the documents (including scanned PDFs, via OCR), parses them, compares each clause against the insurer's
 **standard wording**, detects **red-line breaches** from narrative policy rules,
 retrieves and ranks **relevant prior approvals**, and presents every finding with
 **exact-text evidence, source, and a confidence score** — with an Angular review
@@ -43,10 +45,11 @@ finding, and every action is written to the audit trail.
 ```mermaid
 flowchart LR
     subgraph Ingest
-      B[Broker submission<br/>DOCX / PDF / XLSX]
+      B[Broker submission<br/>DOCX / PDF / scans / XLSX]
     end
     B --> BLOB[(Azure Blob<br/>source files)]
-    BLOB --> P[Parse · Segment · Normalise]
+    BLOB --> O[Text extraction<br/>PDF text layer · Tesseract OCR]
+    O --> P[Parse · Segment · Normalise]
     P --> MDB[(MongoDB<br/>parsed clauses)]
     P --> C[Clause Comparison<br/>Azure OpenAI]
     C --> R[Red-Line Detection<br/>Azure OpenAI]
@@ -66,13 +69,15 @@ flowchart LR
     F -.-> K
 ```
 
-**Processing flow:** `ingest → parse → segment → normalise → clause comparison → red-line
+**Processing flow:** `ingest → extract text (OCR for scans) → parse → segment → normalise → clause comparison → red-line
 detection → precedent retrieval → findings assembly → underwriter review → decision/feedback`.
 Each stage emits a Kafka event and persists to the relevant store; on AKS every stage can
 scale independently.
 
 | Capability | Technology | Implementation |
 |---|---|---|
+| OCR | Tesseract | `pytesseract` + PyMuPDF — scanned PDF pages and images, with per-document confidence |
+| Web app | FastAPI | `src/api.py` — upload, background review jobs, serves the console |
 | File storage | Azure Blob Storage | `azure-storage-blob` → Azurite locally / Azure in prod |
 | Event streaming | Apache Kafka | `kafka-python` → real Kafka broker (Docker) |
 | LLM + embeddings | Azure OpenAI | clause / red-line / relevance reasoning + `text-embedding-3` |
@@ -86,61 +91,122 @@ scale independently.
 Every component uses the **same SDK/API surface** as the managed Azure service, so the
 local Docker stack and a cloud deployment run identical code — only the endpoints change.
 
-## Quick Start
+## Run it on your own documents
+
+One command gives you the full app at **http://localhost:8000**: upload a submission,
+watch the review run, then work through the findings in the console. Scanned PDFs and
+photos of documents are read with **OCR** (Tesseract, included in the image). Your files
+stay on your machine. Only the extracted clause text goes to the model you configure.
+
+**Needs:** [Docker](https://docs.docker.com/get-docker/), plus either an OpenAI API key or a
+free local model through [Ollama](https://ollama.com).
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/Nikhileshgawhale/underwriter-copilot.git
+cd underwriter-copilot
+cp .env.example .env          # put your OPENAI_API_KEY in .env (or the Ollama lines)
+docker compose up --build     # then open http://localhost:8000
+```
 
-# 1. Bring up the local stack (Kafka, MongoDB, SQL Server, Azurite)
-docker compose up -d
+Click **Review your documents** and upload:
 
-# 2. Configure credentials
-cp .env.example .env        # fill in Azure OpenAI + Azure AI Search keys
+| Input | Required | Formats |
+|---|---|---|
+| Broker wording (base wording first, then endorsements) | yes | DOCX, PDF, scanned PDF, PNG/JPG/TIFF, TXT |
+| Your standard wording | yes | same |
+| Red lines | yes | XLSX/CSV (`RedLineID, Category, Narrative Statement, Region, Line of Business`) or any document with one `RL-01: …` per line |
+| Prior approvals | optional | DOCX, PDF, scan (`Reference: …`, `Line of Business: …` lines are picked up) |
+| Schedule | optional | DOCX table or `Key: Value` lines (Insured, Broker Reference, Period of Insurance) |
 
-# 3. Run the event-driven pipeline
+Numbered clauses (`3. DEFENCE COSTS` followed by the clause text) are split automatically.
+Each source file is shown with how it was read (DOCX, PDF text, or OCR with Tesseract's
+confidence), and any finding whose quote can't be found word for word in the source is
+flagged, with its confidence capped at 50%.
+
+Want to try it without your own files? Upload the synthetic set in [`samples/`](samples/).
+
+### Without Docker
+
+```bash
+pip install -r requirements.txt          # plus Tesseract for scans: https://tesseract-ocr.github.io/tessdoc/Installation.html
+cp .env.example .env                     # add OPENAI_API_KEY
+
+# Command line: review the sample, or your own files
+python -m src.main -o report.json
+python -m src.main --broker wording.pdf endorsement.pdf --standard standard.docx \
+                   --red-lines red_lines.xlsx --priors prior.pdf -o report.json
+
+# Web app
+cd angular-ui && npm ci && npm run build && cd ..
+uvicorn src.api:app --port 8000          # http://localhost:8000
+```
+
+For UI development, run `uvicorn src.api:app --reload` and `cd angular-ui && npm start`
+(http://localhost:4200, with `/api` proxied to port 8000).
+
+### API
+
+| Endpoint | |
+|---|---|
+| `GET /api/health` | LLM configured? Tesseract available? Supported file types |
+| `POST /api/reviews` | multipart: `broker[]`, `standard[]`, `red_lines`, `priors[]`, `schedule` → `{job_id}` |
+| `GET /api/reviews/{job_id}` | status, current stage, progress, and the findings report when done |
+| `POST /api/ocr` | one file → extracted text and how it was read (useful for checking a scan) |
+
+Interactive docs at http://localhost:8000/docs.
+
+## Full event-driven stack (Azure)
+
+The same review also runs as the production-style pipeline: each stage publishes a Kafka
+event, sources go to Blob, parsed clauses and findings to MongoDB, an audit trail to Azure
+SQL, and precedents are retrieved through Azure AI Search.
+
+```bash
+pip install -r requirements-stack.txt
+docker compose --profile stack up -d     # Kafka, MongoDB, SQL Server, Azurite
+# .env: Azure OpenAI (chat + embeddings) and Azure AI Search keys
 python -m src.pipeline --output findings.json
 ```
 
-The pipeline uploads sources to Blob, emits a Kafka event per stage, persists parsed
-clauses + findings to MongoDB, writes an audit trail to Azure SQL, and retrieves
-precedents through Azure AI Search.
-
-**Cloud services required:** Azure OpenAI (chat + embeddings) and an Azure AI Search
-service (free tier is sufficient). Blob / Kafka / Mongo / SQL run locally via Docker.
-
-### Underwriter UI
+## Tests
 
 ```bash
-cd angular-ui
-npm install
-npm start        # http://localhost:4200
+pip install -r requirements-dev.txt
+pytest
 ```
 
-The console shows findings sorted by severity, broker vs standard clause side-by-side
-with the exact evidence highlighted, a precedent drawer with transferability warnings,
-and per-finding Accept / Reject / Modify controls feeding an audit log.
+The suite replaces the model with a deterministic fake. That covers OCR on generated scans,
+parsing every input format, the evidence check (a made-up quote must be flagged and capped),
+the full review, and the upload API, all without a key or network. CI runs it on every push,
+along with the UI build and the Docker build.
 
 ## Project layout
 
 | Path | Description |
 |---|---|
-| `src/pipeline.py` | Event-driven orchestrator (entry point) |
-| `src/document_parser.py` | DOCX/PDF/XLSX parsing and clause segmentation |
+| `src/api.py` | Local web app: upload API + serves the review console |
+| `src/main.py` | Command-line review of the sample or your own files |
+| `src/review.py` | The review itself, shared by the app, CLI and pipeline |
+| `src/pipeline.py` | Full-stack event-driven orchestrator (Kafka, Blob, Mongo, SQL, AI Search) |
+| `src/ocr.py` | Text extraction: DOCX, PDF text layer, Tesseract OCR for scans and images |
+| `src/document_parser.py` | Clause segmentation, schedules, red lines, prior approvals (any format) |
 | `src/clause_comparator.py` | Broker vs standard wording comparison |
 | `src/red_line_detector.py` | Red-line breach detection from narrative rules |
 | `src/precedent_retriever.py` | Prior-approval retrieval + relevance ranking |
 | `src/findings_generator.py` | Findings assembly and reporting |
 | `src/llm_client.py` | Azure OpenAI / OpenAI wrapper |
 | `src/infra/` | Blob, Kafka, MongoDB, Azure SQL, Azure AI Search clients |
-| `docker-compose.yml` | Local Kafka + MongoDB + SQL Server + Azurite |
+| `Dockerfile` | One image: Angular console + FastAPI + Tesseract |
+| `docker-compose.yml` | The app; `--profile stack` adds Kafka + MongoDB + SQL Server + Azurite |
+| `tests/` | pytest suite (fake LLM, OCR, parsing, evidence check, API) |
 | `k8s/` | AKS target-state deployment manifests |
 | `angular-ui/` | Angular underwriter review console |
 
 ## How findings work
 
 Each finding carries: `issue_type`, verbatim `evidence_broker` / `evidence_standard`
-quotes (substring-verified against the source — unverifiable spans have confidence
-capped), triggered red-line IDs, a precedent verdict, a recommended action, and a
+quotes (checked word for word against the source clause; a quote that can't be found is
+flagged `evidence_verified: false` and its confidence is capped at 0.5), triggered red-line IDs, a precedent verdict, a recommended action, and a
 0–1 confidence score. See `findings.json` for a full sample output.
 
 ### Sample input
@@ -166,6 +232,12 @@ your own documents using the same filenames.
 - **Red lines are written as prose, not rules.** Underwriting guidelines are narrative, so
   red-line detection reads them as text instead of forcing them into regexes that break
   when the wording changes.
+- **OCR confidence carries through.** Scanned pages are OCR'd locally with Tesseract and the
+  console shows which files came from OCR and how confident it was. OCR misreads surface the
+  same way as model paraphrases: the quote won't match the source, so the finding is flagged.
+- **Usable without the cloud.** The analysis lives in one function (`src/review.py`). The local
+  app, the CLI and the Kafka pipeline all call it, so anyone can run a real review with one
+  `docker compose up` and a key, or with a free local model.
 - **Same code locally and in Azure.** Each infrastructure client uses the managed service's
   SDK, so the Docker stack (Azurite, Kafka, Mongo, SQL Server) and Azure differ only in
   endpoints.

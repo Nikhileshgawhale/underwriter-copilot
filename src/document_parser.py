@@ -2,8 +2,9 @@
 Document parsing and clause segmentation.
 
 Handles:
-  - .docx policy wordings and endorsements
-  - .xlsx red-line spreadsheets
+  - .docx, .pdf (text layer or scanned), images and .txt wordings, endorsements,
+    schedules and prior approvals — scanned material goes through OCR (src/ocr.py)
+  - .xlsx / .csv red-line spreadsheets (or a document with one "RL-xx: ..." per line)
   - Merges endorsements into broker submission (endorsement overrides base)
   - Infers line of business when not stated
 """
@@ -16,6 +17,8 @@ from typing import Dict, List, Optional
 
 import openpyxl
 from docx import Document
+
+from src.ocr import extract_text
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -58,6 +61,8 @@ class ParsedSubmission:
     standard_clauses: List[Clause]
     red_lines: List[RedLine]
     prior_approvals: List[PriorApproval]
+    # How each input file was read: [{"name", "role", "method", "pages", "ocr_pages", "ocr_confidence", ...}]
+    source_documents: List[dict] = field(default_factory=list)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -134,13 +139,23 @@ def _segment_clauses(raw: str, source: str) -> List[Clause]:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def parse_schedule(path: Path) -> Dict[str, str]:
-    doc = Document(path)
+    """Key/value pairs from a schedule: DOCX table rows, or 'Key: Value' /
+    'Key | Value' lines in any other format (PDF, scan, text)."""
+    path = Path(path)
     schedule: Dict[str, str] = {}
-    for table in doc.tables:
-        for row in table.rows:
-            cells = [c.text.strip() for c in row.cells]
-            if len(cells) >= 2 and cells[0]:
-                schedule[cells[0]] = cells[1] if len(cells) > 1 else ""
+    if path.suffix.lower() == ".docx":
+        doc = Document(path)
+        for table in doc.tables:
+            for row in table.rows:
+                cells = [c.text.strip() for c in row.cells]
+                if len(cells) >= 2 and cells[0]:
+                    schedule[cells[0]] = cells[1]
+        if schedule:
+            return schedule
+    for line in extract_text(path).text.splitlines():
+        m = re.match(r"^\s*([A-Za-z][A-Za-z /&()-]{1,40}?)\s*[:|]\s*(.+?)\s*$", line)
+        if m:
+            schedule.setdefault(m.group(1).strip(), m.group(2).strip())
     return schedule
 
 
@@ -170,10 +185,41 @@ def infer_lob(schedule: Dict[str, str], broker_text: str) -> str:
 # Red lines
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _red_lines_from_text(text: str) -> List[RedLine]:
+    """One red line per 'RL-01: statement' (or 'RL-01 – statement') line."""
+    out: List[RedLine] = []
+    for m in re.finditer(r"^\s*(RL[-\s]?\d+)\s*[:.|\-–—]\s*(.+)$", text, re.MULTILINE):
+        out.append(RedLine(id=m.group(1).replace(" ", "-"), category="", statement=m.group(2).strip(),
+                           region="", lob=""))
+    return out
+
+
 def parse_red_lines(path: Path) -> List[RedLine]:
+    """Red lines from .xlsx or .csv (columns RedLineID, Category, Narrative
+    Statement, Region, Line of Business), or from any document with one
+    'RL-xx: statement' per line."""
+    path = Path(path)
+    ext = path.suffix.lower()
+    if ext == ".csv":
+        import csv
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            rows = [tuple(r) for r in csv.reader(f)]
+        return _red_lines_from_rows(rows)
+    if ext != ".xlsx":
+        red_lines = _red_lines_from_text(extract_text(path).text)
+        if not red_lines:
+            raise ValueError(f"No red lines found in {path.name}. Use one 'RL-01: statement' per line.")
+        return red_lines
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     ws = wb.active
     rows = list(ws.iter_rows(values_only=True))
+    wb.close()
+    return _red_lines_from_rows(rows)
+
+
+def _red_lines_from_rows(rows: list) -> List[RedLine]:
+    if not rows:
+        return []
     header = [str(c).strip() if c else "" for c in rows[0]]
     red_lines = []
     for row in rows[1:]:
@@ -187,7 +233,6 @@ def parse_red_lines(path: Path) -> List[RedLine]:
             region=str(record.get("Region", "")),
             lob=str(record.get("Line of Business", "")),
         ))
-    wb.close()
     return red_lines
 
 
@@ -196,16 +241,14 @@ def parse_red_lines(path: Path) -> List[RedLine]:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def parse_prior_approval(path: Path) -> PriorApproval:
-    doc = Document(path)
-    full_text = _extract_paragraphs(doc)
-    normalised = _normalise(full_text)
+    normalised = _normalise(extract_text(path).text)
 
     def _field(label: str) -> str:
         m = re.search(rf"{re.escape(label)}\s*[|:]\s*(.+)", normalised)
         return m.group(1).strip() if m else ""
 
     return PriorApproval(
-        reference=_field("Reference"),
+        reference=_field("Reference") or Path(path).stem,
         insured=_field("Insured"),
         lob=_field("Line of Business"),
         region=_field("Region"),
@@ -218,48 +261,80 @@ def parse_prior_approval(path: Path) -> PriorApproval:
 # Top-level parser
 # ─────────────────────────────────────────────────────────────────────────────
 
-def parse_all(docs: Dict[str, Path]) -> ParsedSubmission:
-    # Schedule
-    schedule = parse_schedule(docs["submission_schedule"])
+def _read_wording(path: Path, source: str, role: str, report: List[dict]) -> List[Clause]:
+    ext = extract_text(path)
+    report.append({"name": Path(path).name, "role": role, **ext.summary()})
+    return _segment_clauses(_normalise(ext.text), source=source)
 
-    # Broker base wording
-    broker_doc = Document(docs["broker_base_wording"])
-    broker_raw = _normalise(_extract_paragraphs(broker_doc))
-    broker_clauses = _segment_clauses(broker_raw, source="broker_base")
 
-    # Endorsements — add as additional clauses, overriding base where IDs match
-    for key in ("endorsement_01", "endorsement_04"):
-        if key not in docs:
-            continue
-        endt_doc = Document(docs[key])
-        endt_raw = _normalise(_extract_paragraphs(endt_doc))
-        endt_clauses = _segment_clauses(endt_raw, source=key)
-        for ec in endt_clauses:
-            broker_clauses.append(ec)
+def parse_documents(
+    *,
+    broker: List[Path],
+    standard: List[Path],
+    red_lines: Path,
+    priors: Optional[List[Path]] = None,
+    schedule: Optional[Path] = None,
+) -> ParsedSubmission:
+    """Parse a submission from any mix of supported files.
 
-    # Standard wording
-    std_doc = Document(docs["standard_wording"])
-    std_raw = _normalise(_extract_paragraphs(std_doc))
-    standard_clauses = _segment_clauses(std_raw, source="standard")
+    broker:    the broker's base wording first, then endorsements (later files are
+               appended, so endorsement clauses sit alongside the base wording)
+    standard:  the insurer's standard wording(s)
+    red_lines: .xlsx / .csv / document of narrative red lines
+    priors:    prior approval records (optional)
+    schedule:  submission schedule (optional — LOB is inferred if absent)
+    """
+    report: List[dict] = []
 
-    # Red lines
-    red_lines = parse_red_lines(docs["red_lines"])
+    sched: Dict[str, str] = {}
+    if schedule:
+        sched = parse_schedule(schedule)
+        report.append({"name": Path(schedule).name, "role": "schedule",
+                       **extract_text(schedule).summary()})
 
-    # Prior approvals
-    prior_approvals = []
-    for key in ("prior_approval_orion", "prior_approval_helix"):
-        if key in docs:
-            prior_approvals.append(parse_prior_approval(docs[key]))
+    broker_clauses: List[Clause] = []
+    for i, path in enumerate(broker):
+        source = "broker_base" if i == 0 else f"endorsement_{i:02d}"
+        broker_clauses += _read_wording(path, source, "broker" if i == 0 else "endorsement", report)
 
-    # Infer LOB
+    standard_clauses: List[Clause] = []
+    for path in standard:
+        standard_clauses += _read_wording(path, "standard", "standard", report)
+
+    rls = parse_red_lines(red_lines)
+    report.append({"name": Path(red_lines).name, "role": "red_lines", "method":
+                   Path(red_lines).suffix.lower().lstrip(".") or "text", "items": len(rls)})
+
+    prior_approvals: List[PriorApproval] = []
+    for path in priors or []:
+        prior_approvals.append(parse_prior_approval(path))
+        report.append({"name": Path(path).name, "role": "prior_approval",
+                       **extract_text(path).summary()})
+
+    if not broker_clauses:
+        raise ValueError("No clauses could be read from the broker wording.")
+    if not standard_clauses:
+        raise ValueError("No clauses could be read from the standard wording.")
+
     all_broker_text = " ".join(c.body for c in broker_clauses)
-    inferred_lob = infer_lob(schedule, all_broker_text)
-
     return ParsedSubmission(
-        schedule=schedule,
-        inferred_lob=inferred_lob,
+        schedule=sched,
+        inferred_lob=infer_lob(sched, all_broker_text),
         broker_clauses=broker_clauses,
         standard_clauses=standard_clauses,
-        red_lines=red_lines,
+        red_lines=rls,
         prior_approvals=prior_approvals,
+        source_documents=report,
+    )
+
+
+def parse_all(docs: Dict[str, Path]) -> ParsedSubmission:
+    """Parse the fixed document set named in src/config.DOCS."""
+    return parse_documents(
+        schedule=docs.get("submission_schedule"),
+        broker=[docs["broker_base_wording"]]
+               + [docs[k] for k in ("endorsement_01", "endorsement_04") if k in docs],
+        standard=[docs["standard_wording"]],
+        red_lines=docs["red_lines"],
+        priors=[docs[k] for k in ("prior_approval_orion", "prior_approval_helix") if k in docs],
     )

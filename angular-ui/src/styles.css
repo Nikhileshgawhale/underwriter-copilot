@@ -246,3 +246,47 @@ mark { background: #ffe89e; padding: 1px 2px; border-radius: 2px; font-weight: 6
   letter-spacing: .4px; padding: 3px 12px; text-transform: uppercase;
 }
 .btn-ghost { color: var(--text-muted); padding: 6px 12px; font-size: 12px; }
+
+/* ── Local app: top actions, upload view ───────────── */
+.top-actions { display: flex; gap: 8px; margin-left: auto; margin-right: 14px; }
+.top-btn {
+  background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35);
+  border-radius: 4px; padding: 5px 12px; font-size: 12.5px; cursor: pointer;
+}
+.top-btn:hover, .top-btn.on { background: rgba(255,255,255,.18); }
+.upload-view { max-width: 980px; margin: 0 auto; padding: 26px 24px 40px; overflow-y: auto; width: 100%; }
+.upload-view h2 { color: var(--brand-blue); font-size: 20px; margin-bottom: 6px; }
+.upload-intro { color: var(--text-muted); font-size: 13.5px; line-height: 1.55; margin-bottom: 16px; }
+.upload-intro code, .upload-warn code { background: #eef0f2; padding: 0 4px; border-radius: 3px; }
+.upload-warn { background: var(--red-bg); color: var(--red); padding: 9px 12px; border-radius: 5px; font-size: 13px; margin-bottom: 10px; }
+.upload-warn.soft { background: var(--amber-bg); color: var(--amber); }
+.upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
+.drop {
+  display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1.5px dashed var(--border);
+  border-radius: 6px; padding: 14px; cursor: pointer; transition: border-color .12s;
+}
+.drop:hover { border-color: var(--brand-blue); }
+.drop input { font-size: 12px; margin-top: 4px; }
+.drop .dl { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.drop .dl em { font-style: normal; font-size: 10.5px; color: var(--red); margin-left: 6px; text-transform: uppercase; }
+.drop .dl em.opt { color: var(--text-muted); }
+.drop .dh { font-size: 12px; color: var(--text-muted); }
+.drop .dn { font-size: 12px; color: var(--brand-blue); font-weight: 600; word-break: break-all; }
+.upload-actions { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+.btn-run { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); padding: 10px 22px; }
+.btn-run:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.upload-note { font-size: 12px; color: var(--text-muted); }
+.job { margin-top: 18px; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+.job-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.job-bar { height: 8px; background: #eef0f2; border-radius: 4px; overflow: hidden; }
+.job-fill { height: 100%; background: var(--brand-blue); transition: width .4s; }
+.upload-error { margin-top: 14px; background: var(--red-bg); color: var(--red); padding: 10px 12px; border-radius: 5px; font-size: 13px; white-space: pre-wrap; }
+
+/* ── Source documents & evidence verification ──────── */
+.src-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 20px; background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.src-docs.inline { padding: 10px 0 0; border: none; }
+.src-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-right: 4px; }
+.src-chip { font-size: 11.5px; background: #eef0f2; color: var(--text); padding: 2px 8px; border-radius: 10px; }
+.src-chip.ocr { background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+.unverified-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; background: var(--amber-bg); color: var(--amber); padding: 1px 6px; border-radius: 3px; }
+.unverified-box { background: var(--amber-bg); color: var(--amber); border: 1px solid #f3d3a8; padding: 10px 12px; border-radius: 5px; font-size: 12.5px; line-height: 1.5; margin-bottom: 14px; }

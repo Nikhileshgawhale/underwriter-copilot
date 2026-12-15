@@ -9,14 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from azure.core.credentials import AzureKeyCredential
-from azure.search.documents import SearchClient
-from azure.search.documents.indexes import SearchIndexClient
-from azure.search.documents.indexes.models import (
-    SearchIndex, SimpleField, SearchableField, SearchField,
-    SearchFieldDataType, VectorSearch, VectorSearchProfile, HnswAlgorithmConfiguration,
-)
-from azure.search.documents.models import VectorizedQuery
+# Azure SDK imports live inside the functions so the lite app runs without them.
 
 from src.config import (
     AZURE_SEARCH_ENDPOINT, AZURE_SEARCH_API_KEY, AZURE_SEARCH_INDEX, EMBED_DIM,
@@ -29,6 +22,7 @@ def is_configured() -> bool:
 
 
 def _require():
+    from azure.core.credentials import AzureKeyCredential
     if not is_configured():
         raise RuntimeError(
             "Azure AI Search is not configured. Set AZURE_SEARCH_ENDPOINT and "
@@ -38,6 +32,11 @@ def _require():
 
 
 def ensure_index() -> None:
+    from azure.search.documents.indexes import SearchIndexClient
+    from azure.search.documents.indexes.models import (
+        SearchIndex, SimpleField, SearchableField, SearchField,
+        SearchFieldDataType, VectorSearch, VectorSearchProfile, HnswAlgorithmConfiguration,
+    )
     cred = _require()
     client = SearchIndexClient(AZURE_SEARCH_ENDPOINT, cred)
     fields = [
@@ -60,6 +59,7 @@ def ensure_index() -> None:
 
 
 def upload_precedents(docs: list[dict[str, Any]]) -> None:
+    from azure.search.documents import SearchClient
     cred = _require()
     client = SearchClient(AZURE_SEARCH_ENDPOINT, AZURE_SEARCH_INDEX, cred)
     client.upload_documents(documents=docs)
@@ -67,6 +67,8 @@ def upload_precedents(docs: list[dict[str, Any]]) -> None:
 
 def hybrid_search(query_text: str, query_vector: list[float], k: int = 5) -> list[dict[str, Any]]:
     """Hybrid search: BM25 keyword + vector similarity, fused by Azure AI Search."""
+    from azure.search.documents import SearchClient
+    from azure.search.documents.models import VectorizedQuery
     cred = _require()
     client = SearchClient(AZURE_SEARCH_ENDPOINT, AZURE_SEARCH_INDEX, cred)
     vq = VectorizedQuery(vector=query_vector, k_nearest_neighbors=k, fields="vector")

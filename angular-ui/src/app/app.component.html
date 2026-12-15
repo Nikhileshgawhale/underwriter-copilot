@@ -3,22 +3,103 @@
     <span class="logo">UWC</span>
     <span class="app-name">Underwriter Copilot — AI-Assisted Policy Wording Review</span>
   </div>
+  @if (health) {
+    <nav class="top-actions">
+      <button class="top-btn" [class.on]="view === 'upload'" (click)="view = 'upload'">⬆ Review your documents</button>
+      <button class="top-btn" [class.on]="view === 'review' && isSample" (click)="loadSample()">Sample submission</button>
+    </nav>
+  }
   <div class="ai-disclaimer">
     AI-Assisted Review — all findings require underwriter confirmation. You have final authority.
   </div>
 </header>
 
-@if (bannerOpen) {
+@if (bannerOpen && !health) {
   <div class="demo-banner" role="note">
     <strong>Live demo</strong> — a synthetic Technology PI submission, reviewed by the AI pipeline ahead of time
     (the output is the <code>findings.json</code> it produced). Try it: open a finding, accept/reject/modify it, then
     <em>Export audit log</em>. Your decisions are kept in this browser only.
-    <a href="https://github.com/Nikhileshgawhale/underwriter-copilot" target="_blank" rel="noopener">Source &amp; architecture →</a>
+    To review your own documents (including scanned PDFs, via OCR), run the app locally with one command.
+    <a href="https://github.com/Nikhileshgawhale/underwriter-copilot#run-it-on-your-own-documents" target="_blank" rel="noopener">How →</a>
     <button class="banner-close" (click)="bannerOpen = false" aria-label="Dismiss">✕</button>
   </div>
 }
 
-@if (loadError) {
+@if (view === 'upload' && health) {
+  <section class="upload-view">
+    <h2>Review your own submission</h2>
+    <p class="upload-intro">
+      Upload the broker's wording, your standard wording and your red lines. DOCX, PDF and scanned PDFs or
+      images all work: scanned pages are read with OCR (Tesseract). Files stay on this machine; only the
+      extracted clause text is sent to the model
+      @if (health.model) { (<code>{{ health.model }}</code>) }.
+    </p>
+
+    @if (!health.llm_configured) {
+      <div class="upload-warn">No LLM is configured on the server. Add <code>OPENAI_API_KEY</code> (or
+        <code>OPENAI_BASE_URL</code> for a local model) to <code>.env</code> and restart.</div>
+    }
+    @if (!health.ocr_available) {
+      <div class="upload-warn soft">Tesseract isn't installed, so scanned files can't be read. DOCX and text PDFs
+        still work. The Docker image includes Tesseract.</div>
+    }
+
+    <div class="upload-grid">
+      <label class="drop">
+        <span class="dl">Broker wording <em>required</em></span>
+        <span class="dh">Base wording first, then any endorsements</span>
+        <input type="file" multiple [accept]="wordingAccept" (change)="pick('broker', $event)">
+        <span class="dn">{{ fileNames('broker') || 'Choose files…' }}</span>
+      </label>
+      <label class="drop">
+        <span class="dl">Standard wording <em>required</em></span>
+        <span class="dh">Your insurer's standard position</span>
+        <input type="file" multiple [accept]="wordingAccept" (change)="pick('standard', $event)">
+        <span class="dn">{{ fileNames('standard') || 'Choose files…' }}</span>
+      </label>
+      <label class="drop">
+        <span class="dl">Red lines <em>required</em></span>
+        <span class="dh">XLSX/CSV (RedLineID, Category, Narrative Statement…) or one "RL-01: …" per line</span>
+        <input type="file" [accept]="accept" (change)="pick('red_lines', $event)">
+        <span class="dn">{{ fileNames('red_lines') || 'Choose a file…' }}</span>
+      </label>
+      <label class="drop">
+        <span class="dl">Prior approvals <em class="opt">optional</em></span>
+        <span class="dh">Earlier approved concessions to check as precedents</span>
+        <input type="file" multiple [accept]="wordingAccept" (change)="pick('priors', $event)">
+        <span class="dn">{{ fileNames('priors') || 'Choose files…' }}</span>
+      </label>
+      <label class="drop">
+        <span class="dl">Schedule <em class="opt">optional</em></span>
+        <span class="dh">Insured, reference, period ("Key: Value" lines or a table)</span>
+        <input type="file" [accept]="wordingAccept" (change)="pick('schedule', $event)">
+        <span class="dn">{{ fileNames('schedule') || 'Choose a file…' }}</span>
+      </label>
+    </div>
+
+    <div class="upload-actions">
+      <button class="btn btn-run" [disabled]="!canSubmit || !health.llm_configured" (click)="startReview()">Run review</button>
+      <span class="upload-note">Max {{ health.max_upload_mb }} MB per file. A typical wording takes 1–3 minutes.</span>
+    </div>
+
+    @if (job) {
+      <div class="job">
+        <div class="job-label">{{ job.stage_label }}…</div>
+        <div class="job-bar"><div class="job-fill" [style.width.%]="job.progress * 100"></div></div>
+        @if (job.source_documents?.length) {
+          <div class="src-docs inline">
+            @for (d of job.source_documents; track d.name) {
+              <span class="src-chip" [class.ocr]="isOcr(d)">{{ d.name }} · {{ methodLabel(d) }}</span>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (submitError) {
+      <div class="upload-error">{{ submitError }}</div>
+    }
+  </section>
+} @else if (loadError) {
   <div class="empty-state">Could not load <code>findings.json</code>. If running locally, start the console with <code>npm start</code> from the <code>angular-ui</code> folder.</div>
 } @else if (data) {
 
@@ -26,8 +107,20 @@
     <div class="meta-item"><div class="label">Insured</div><div class="value">{{ data.submission.insured }}</div></div>
     <div class="meta-item"><div class="label">Broker Ref</div><div class="value">{{ data.submission.broker_reference }}</div></div>
     <div class="meta-item"><div class="label">Inferred LOB</div><div class="value lob">{{ data.submission.inferred_lob }} <span class="auto">(auto-inferred)</span></div></div>
-    <div class="meta-item"><div class="label">Period</div><div class="value">{{ data.submission.period }}</div></div>
+    <div class="meta-item"><div class="label">Period</div><div class="value">{{ data.submission.period || '—' }}</div></div>
   </section>
+
+  @if (data.source_documents?.length) {
+    <section class="src-docs">
+      <span class="src-title">Read from</span>
+      @for (d of data.source_documents; track d.name) {
+        <span class="src-chip" [class.ocr]="isOcr(d)" [title]="d.role">
+          {{ d.name }} · {{ methodLabel(d) }}
+          @if (d.ocr_confidence) { · {{ (d.ocr_confidence * 100) | number:'1.0-0' }}% OCR conf. }
+        </span>
+      }
+    </section>
+  }
 
   <main class="layout">
 
@@ -50,6 +143,7 @@
           <div class="fc-meta">
             @for (rl of f.red_line_ids; track rl) { <span class="rl-chip">{{ rl }}</span> }
             <span class="conf">conf {{ (f.confidence * 100) | number:'1.0-0' }}%</span>
+            @if (f.evidence_verified === false) { <span class="unverified-chip" title="Quoted evidence not found verbatim in the source">unverified</span> }
             @if (decisions[f.finding_id]) {
               <span class="status-tag {{ decisions[f.finding_id] }}">{{ decisions[f.finding_id] }}</span>
             }
@@ -71,6 +165,11 @@
           </div>
         </div>
         <div class="detail-body">
+          @if (x.evidence_verified === false) {
+            <div class="unverified-box">⚠ The quoted evidence could not be found word-for-word in the source clause
+              (the model may have paraphrased, or OCR misread the text). Confidence has been capped at 50%:
+              check the original document before relying on this finding.</div>
+          }
           <div class="why-box" [class.red]="x.severity === 'RED_LINE'">
             <strong>Why it matters</strong>{{ x.why_it_matters }}
           </div>

@@ -1,75 +1,73 @@
 """
-Entry point for the AI-Assisted Policy Wording Review pipeline.
+Run a review locally from the command line — no Kafka / MongoDB / SQL / Azure
+needed, only an LLM key (OPENAI_API_KEY, OPENAI_BASE_URL for a local model, or
+Azure OpenAI) in .env.
 
 Usage:
-    python -m src.main                      # demo mode (no API keys needed)
-    python -m src.main --output report.json # also write JSON
-    python -m src.main --output report.json --json-only
+    python -m src.main                                   # the synthetic sample in samples/
+    python -m src.main -o report.json                    # also write the JSON report
+    python -m src.main --broker wording.pdf endt1.pdf \\
+                       --standard standard.docx --red-lines red_lines.xlsx \\
+                       --priors prior1.pdf --schedule schedule.pdf -o report.json
 
-Environment variables for live mode:
-    AZURE_OPENAI_ENDPOINT   your Azure OpenAI endpoint URL
-    AZURE_OPENAI_API_KEY    your Azure OpenAI API key
-    AZURE_CHAT_DEPLOYMENT   deployment name for GPT-4o (default: gpt-4o)
-    AZURE_EMBED_DEPLOYMENT  deployment name for embeddings
-    -- OR --
-    OPENAI_API_KEY          standard OpenAI key
+Any wording may be DOCX, PDF (text or scanned), an image or TXT; scanned pages
+are OCR'd with Tesseract.
+
+For the full event-driven stack (Blob, Kafka, MongoDB, Azure SQL, Azure AI
+Search) use `python -m src.pipeline`.
 """
+from __future__ import annotations
+
 import argparse
+import json
 import sys
 from pathlib import Path
 
-# Add project root to path when running as script
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.config import DOCS, DEMO_MODE
-from src.document_parser import parse_all
-from src.clause_comparator import compare_clauses
-from src.red_line_detector import detect_violations
-from src.precedent_retriever import retrieve_precedents
-from src.findings_generator import assemble_findings, render_console_report, export_json
+from src import config
+from src.document_parser import parse_all, parse_documents
+from src.review import run_review
+from src.findings_generator import render_report_dict
 
 
-def main():
-    parser = argparse.ArgumentParser(description="AI Policy Wording Review")
-    parser.add_argument("--output", "-o", help="Path to write JSON output", default=None)
-    parser.add_argument("--json-only", action="store_true", help="Suppress console report")
-    args = parser.parse_args()
+def main() -> None:
+    ap = argparse.ArgumentParser(description="AI policy wording review (local)")
+    ap.add_argument("--broker", nargs="+", type=Path, help="broker base wording, then endorsements")
+    ap.add_argument("--standard", nargs="+", type=Path, help="insurer standard wording(s)")
+    ap.add_argument("--red-lines", type=Path, help=".xlsx / .csv / document of red lines")
+    ap.add_argument("--priors", nargs="*", type=Path, default=[], help="prior approval records")
+    ap.add_argument("--schedule", type=Path, help="submission schedule (optional)")
+    ap.add_argument("--output", "-o", type=Path, help="write the JSON report here")
+    ap.add_argument("--json-only", action="store_true", help="suppress the console report")
+    args = ap.parse_args()
 
-    mode_label = "DEMO (no API calls)" if DEMO_MODE else "LIVE (Azure OpenAI)"
-    print(f"\n  Mode: {mode_label}\n")
+    custom = args.broker or args.standard or args.red_lines
+    if custom and not (args.broker and args.standard and args.red_lines):
+        ap.error("--broker, --standard and --red-lines are all required for your own documents")
 
-    print("  [1/5] Parsing documents …")
-    submission = parse_all(DOCS)
-    print(f"        Broker clauses:   {len(submission.broker_clauses)}")
-    print(f"        Standard clauses: {len(submission.standard_clauses)}")
-    print(f"        Red lines:        {len(submission.red_lines)}")
-    print(f"        Prior approvals:  {len(submission.prior_approvals)}")
-    print(f"        Inferred LOB:     {submission.inferred_lob}")
+    print("\n  Parsing documents (OCR where needed) …")
+    if custom:
+        submission = parse_documents(broker=args.broker, standard=args.standard,
+                                     red_lines=args.red_lines, priors=args.priors,
+                                     schedule=args.schedule)
+    else:
+        submission = parse_all(config.DOCS)
+    for d in submission.source_documents:
+        extra = f", OCR confidence {d['ocr_confidence']:.0%}" if d.get("ocr_confidence") else ""
+        print(f"        {d['role']:<15} {d['name']}  [{d['method']}{extra}]")
 
-    print("\n  [2/5] Comparing clauses against standard wording …")
-    diffs = compare_clauses(submission)
-    print(f"        Differences found: {len(diffs)}")
-
-    print("\n  [3/5] Detecting red-line violations …")
-    violations = detect_violations(diffs, submission.red_lines)
-    print(f"        Violations found: {len(violations)}")
-
-    print("\n  [4/5] Retrieving and ranking prior approvals …")
-    precedents = retrieve_precedents(diffs, submission)
-    print(f"        Precedent matches evaluated: {sum(len(v) for v in precedents.values())}")
-
-    print("\n  [5/5] Assembling findings …")
-    findings = assemble_findings(diffs, violations, precedents, submission)
-    print(f"        Total findings: {len(findings)}")
+    report = run_review(
+        submission,
+        on_stage=lambda key, label, frac: key != "done" and print(f"  {label} …"),
+    )
 
     if not args.json_only:
         print()
-        print(render_console_report(findings, submission))
-
+        print(render_report_dict(report))
     if args.output:
-        out_path = Path(args.output)
-        out_path.write_text(export_json(findings, submission), encoding="utf-8")
-        print(f"\n  JSON report written to: {out_path.resolve()}")
+        args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"\n  JSON report written to: {args.output.resolve()}")
 
 
 if __name__ == "__main__":

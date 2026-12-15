@@ -10,7 +10,8 @@ from typing import Any, Dict, List
 
 from src.config import (
     AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_VERSION,
-    CHAT_DEPLOYMENT, EMBED_DEPLOYMENT, OPENAI_API_KEY,
+    CHAT_DEPLOYMENT, EMBED_DEPLOYMENT, OPENAI_API_KEY, OPENAI_BASE_URL,
+    OPENAI_CHAT_MODEL, OPENAI_EMBED_MODEL,
     AZURE_INFERENCE_ENDPOINT, AZURE_INFERENCE_API_KEY, AZURE_INFERENCE_CHAT_DEPLOYMENT,
     AZURE_INFERENCE_EMBED_DEPLOYMENT,
 )
@@ -51,14 +52,31 @@ def _get_client():
             api_key=AZURE_INFERENCE_API_KEY,
         ), AZURE_INFERENCE_CHAT_DEPLOYMENT, (AZURE_INFERENCE_EMBED_DEPLOYMENT or None)
 
-    # Standard OpenAI
-    if OPENAI_API_KEY:
-        return OpenAI(api_key=OPENAI_API_KEY), "gpt-4o", "text-embedding-3-large"
+    # Standard OpenAI, or an OpenAI-compatible local server (Ollama etc.)
+    if OPENAI_API_KEY or OPENAI_BASE_URL:
+        client = OpenAI(api_key=OPENAI_API_KEY or "not-needed", base_url=OPENAI_BASE_URL or None)
+        return client, OPENAI_CHAT_MODEL, OPENAI_EMBED_MODEL
 
     raise RuntimeError(
-        "No LLM provider configured. Set AZURE_OPENAI_ENDPOINT/_API_KEY (or "
-        "AZURE_INFERENCE_* / OPENAI_API_KEY) in .env. This system has no demo mode."
+        "No LLM provider configured. Set OPENAI_API_KEY (or OPENAI_BASE_URL for a "
+        "local model, or AZURE_OPENAI_ENDPOINT/_API_KEY) in .env."
     )
+
+
+def is_configured() -> bool:
+    """True when some LLM provider is configured."""
+    try:
+        _get_client()
+        return True
+    except Exception:
+        return False
+
+
+def model_name() -> str:
+    try:
+        return _get_client()[1]
+    except Exception:
+        return ""
 
 
 def chat(

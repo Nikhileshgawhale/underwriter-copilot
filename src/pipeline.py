@@ -10,7 +10,8 @@ running on the real production technology stack:
     Azure SQL   ─ audit trail of prompts/outputs
 
 Each stage publishes a Kafka event and persists its output to the relevant
-store. There is no demo mode — every stage calls the real service.
+store. For a local run without this infrastructure use `python -m src.main`
+or the web app (`docker compose up`).
 
 Usage:
     python -m src.pipeline                     # full run
@@ -28,15 +29,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src import config
 from src.infra import blob_store, mongo_store, sql_audit, kafka_bus, search_index
 from src.document_parser import parse_all
-from src.clause_comparator import compare_clauses
-from src.red_line_detector import detect_violations
-from src.precedent_retriever import retrieve_precedents, index_priors
-from src.findings_generator import assemble_findings, render_console_report, export_json
+from src.review import run_review
+from src.findings_generator import render_report_dict
 
 
 def run(output: str | None = None, json_only: bool = False) -> dict:
     submission_ref = "AF-UK-PI-44291"
-    print(f"\n  Submission: {submission_ref}   (real-stack mode — no demo)\n")
+    print(f"\n  Submission: {submission_ref}   (full stack)\n")
 
     # ── Initialise stores ─────────────────────────────────────────────────────
     print("  [init] Initialising Azure SQL audit schema …")
@@ -61,38 +60,40 @@ def run(output: str | None = None, json_only: bool = False) -> dict:
     print(f"        LOB={submission.inferred_lob}  "
           f"broker={len(submission.broker_clauses)}  red_lines={len(submission.red_lines)}")
 
-    # ── Stage 3: compare (Azure OpenAI) → Kafka ──────────────────────────────
-    print("  [3/6] Comparing clauses with Azure OpenAI …")
-    diffs = compare_clauses(submission)
-    kafka_bus.publish(config.TOPIC_COMPARED, submission_ref, {"diff_count": len(diffs)})
-    sql_audit.log(submission_ref, "compare", model=config.CHAT_DEPLOYMENT,
-                  meta={"diffs": len(diffs)})
+    # ── Stages 3–6: compare → red lines → precedents → findings ─────────────
+    # The analysis is shared with the local app (src/review.py); here each stage
+    # is wrapped with its Kafka event, audit row and store write.
+    def _compared(diffs):
+        kafka_bus.publish(config.TOPIC_COMPARED, submission_ref, {"diff_count": len(diffs)})
+        sql_audit.log(submission_ref, "compare", model=config.CHAT_DEPLOYMENT,
+                      meta={"diffs": len(diffs)})
 
-    # ── Stage 4: red-line detection (Azure OpenAI) → Kafka ───────────────────
-    print("  [4/6] Detecting red-line breaches …")
-    violations = detect_violations(diffs, submission.red_lines)
-    kafka_bus.publish(config.TOPIC_REDLINES, submission_ref, {"violations": len(violations)})
+    def _redlines(violations):
+        kafka_bus.publish(config.TOPIC_REDLINES, submission_ref, {"violations": len(violations)})
 
-    # ── Stage 5: precedent retrieval (Azure AI Search + Azure OpenAI) ─────────
+    def _precedents(precedents):
+        kafka_bus.publish(config.TOPIC_PRECEDENTS, submission_ref,
+                          {"evaluated": sum(len(v) for v in precedents.values())})
+
+    def _assembled(report):
+        mongo_store.save_findings(submission_ref, report)
+        kafka_bus.publish(config.TOPIC_FINDINGS, submission_ref, {"findings": len(report["findings"])})
+        sql_audit.log(submission_ref, "assemble", meta={"findings": len(report["findings"])})
+
     retrieval = ("Azure AI Search (vector + hybrid)" if search_index.is_configured()
                  else "LLM pairwise assessment (Azure AI Search not configured)")
-    print(f"  [5/6] Retrieving precedents — {retrieval} …")
-    index_priors(submission)
-    precedents = retrieve_precedents(diffs, submission)
-    kafka_bus.publish(config.TOPIC_PRECEDENTS, submission_ref,
-                      {"evaluated": sum(len(v) for v in precedents.values())})
-
-    # ── Stage 6: assemble findings → MongoDB + Kafka ─────────────────────────
-    print("  [6/6] Assembling findings …")
-    findings = assemble_findings(diffs, violations, precedents, submission)
-    report = json.loads(export_json(findings, submission, precedents))
-    mongo_store.save_findings(submission_ref, report)
-    kafka_bus.publish(config.TOPIC_FINDINGS, submission_ref, {"findings": len(findings)})
-    sql_audit.log(submission_ref, "assemble", meta={"findings": len(findings)})
+    report = run_review(
+        submission,
+        submission_ref=submission_ref,
+        on_stage=lambda key, label, frac: key != "done" and print(f"  [{key}] {label} …"),
+        hooks={"compare": _compared, "redlines": _redlines,
+               "precedents": _precedents, "assemble": _assembled},
+    )
+    print(f"        Precedent retrieval: {retrieval}")
 
     if not json_only:
         print()
-        print(render_console_report(findings, submission))
+        print(render_report_dict(report))
 
     if output:
         Path(output).write_text(json.dumps(report, indent=2), encoding="utf-8")

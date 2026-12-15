@@ -16,7 +16,40 @@ interface Finding {
   prior_approval_refs: string[];
   recommended_action: string;
   confidence: number;
+  evidence_verified?: boolean;
 }
+
+interface SourceDocument {
+  name: string;
+  role: string;
+  method: string;
+  pages?: number;
+  ocr_pages?: number[];
+  ocr_confidence?: number | null;
+  items?: number;
+}
+
+interface Health {
+  ok: boolean;
+  llm_configured: boolean;
+  model: string;
+  ocr_available: boolean;
+  supported_types: string[];
+  max_upload_mb: number;
+}
+
+interface Job {
+  job_id: string;
+  status: 'queued' | 'running' | 'done' | 'error';
+  stage: string;
+  stage_label: string;
+  progress: number;
+  report?: FindingsReport;
+  error?: string;
+  source_documents?: SourceDocument[];
+}
+
+type UploadRole = 'broker' | 'standard' | 'red_lines' | 'priors' | 'schedule';
 
 interface Submission {
   insured: string;
@@ -39,6 +72,8 @@ interface FindingsReport {
   submission: Submission;
   findings: Finding[];
   precedents?: Precedent[];
+  source_documents?: SourceDocument[];
+  run?: { model: string; clauses_reviewed: number; findings: number; unverified_evidence: number };
 }
 
 type SubmissionDecision = 'accept' | 'refer' | 'decline';
@@ -72,6 +107,15 @@ export class AppComponent implements OnInit {
   loadError = false;
   bannerOpen = true;
 
+  // Local app (FastAPI backend) — absent on the static demo
+  health: Health | null = null;
+  view: 'review' | 'upload' = 'review';
+  isSample = true;
+  uploads: Record<UploadRole, File[]> = { broker: [], standard: [], red_lines: [], priors: [], schedule: [] };
+  job: Job | null = null;
+  submitError = '';
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+
   decisions: Record<string, string | undefined> = {};
   notes: Record<string, string> = {};
   saveStatus: Record<string, string> = {};
@@ -83,14 +127,115 @@ export class AppComponent implements OnInit {
   constructor(private http: HttpClient) {}
 
   ngOnInit(): void {
+    this.loadSample();
+    this.http.get<Health>('api/health').subscribe({
+      next: (h) => (this.health = h && h.ok ? h : null),
+      error: () => (this.health = null),
+    });
+  }
+
+  private show(report: FindingsReport, sample: boolean): void {
+    this.data = report;
+    this.isSample = sample;
+    this.activeId = report.findings[0]?.finding_id ?? null;
+    this.decisions = {};
+    this.notes = {};
+    this.saveStatus = {};
+    this.submissionDecision = null;
+    this.lastDecisionTime = '';
+    this.audit = [];
+    this.restore();
+    this.view = 'review';
+  }
+
+  loadSample(): void {
     this.http.get<FindingsReport>('findings.json').subscribe({
-      next: (d) => {
-        this.data = d;
-        this.activeId = d.findings[0]?.finding_id ?? null;
-        this.restore();
-      },
+      next: (d) => this.show(d, true),
       error: () => (this.loadError = true),
     });
+  }
+
+  // ── Upload & review (local app only) ───────────────────────────────────────
+
+  get accept(): string {
+    return (this.health?.supported_types ?? []).join(',');
+  }
+
+  get wordingAccept(): string {
+    return (this.health?.supported_types ?? []).filter((t) => t !== '.xlsx' && t !== '.csv').join(',');
+  }
+
+  get canSubmit(): boolean {
+    return !!this.uploads.broker.length && !!this.uploads.standard.length &&
+      !!this.uploads.red_lines.length && !this.jobRunning;
+  }
+
+  get jobRunning(): boolean {
+    return !!this.job && (this.job.status === 'queued' || this.job.status === 'running');
+  }
+
+  pick(role: UploadRole, ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    this.uploads[role] = Array.from(input.files ?? []);
+  }
+
+  fileNames(role: UploadRole): string {
+    return this.uploads[role].map((f) => f.name).join(', ');
+  }
+
+  startReview(): void {
+    if (!this.canSubmit) return;
+    const form = new FormData();
+    (Object.keys(this.uploads) as UploadRole[]).forEach((role) =>
+      this.uploads[role].forEach((f) => form.append(role, f, f.name)));
+    this.submitError = '';
+    this.job = { job_id: '', status: 'queued', stage: 'upload', stage_label: 'Uploading documents', progress: 0.01 };
+    this.http.post<{ job_id: string }>('api/reviews', form).subscribe({
+      next: (r) => this.poll(r.job_id),
+      error: (e) => {
+        this.job = null;
+        this.submitError = e?.error?.detail ?? 'Upload failed — is the server running?';
+      },
+    });
+  }
+
+  private poll(jobId: string): void {
+    this.http.get<Job>(`api/reviews/${jobId}`).subscribe({
+      next: (j) => {
+        this.job = j;
+        if (j.status === 'done' && j.report) {
+          this.show(j.report, false);
+          this.job = null;
+        } else if (j.status === 'error') {
+          this.submitError = j.error ?? 'The review failed.';
+        } else {
+          this.pollTimer = setTimeout(() => this.poll(jobId), 1500);
+        }
+      },
+      error: () => {
+        this.submitError = 'Lost contact with the server.';
+        this.job = null;
+      },
+    });
+  }
+
+  cancelPolling(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.job = null;
+  }
+
+  methodLabel(d: SourceDocument): string {
+    switch (d.method) {
+      case 'ocr': return 'OCR';
+      case 'pdf-mixed': return `PDF + OCR (p. ${(d.ocr_pages ?? []).join(', ')})`;
+      case 'pdf-text': return 'PDF text';
+      case 'docx': return 'DOCX';
+      default: return d.method.toUpperCase();
+    }
+  }
+
+  isOcr(d: SourceDocument): boolean {
+    return d.method === 'ocr' || d.method === 'pdf-mixed';
   }
 
   // ── Persistence (browser-local, per submission) ────────────────────────────

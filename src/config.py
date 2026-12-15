@@ -8,7 +8,12 @@ Local development points each endpoint at a real instance of that technology
 (Docker: Kafka, Mongo, SQL Server, Azurite). Production points the same
 clients at the managed Azure service — no code change.
 
-There is NO demo / deterministic fallback. Every stage calls the real service.
+Two ways to run:
+  * lite (default for the web app and `python -m src.main`): parsing, OCR and
+    every LLM stage run in-process; only an LLM key is required.
+  * full stack (`python -m src.pipeline`): additionally uses Blob, Kafka,
+    MongoDB, Azure SQL and Azure AI Search.
+Every stage calls a real LLM — there is no canned / deterministic fallback.
 """
 import os
 import pathlib
@@ -33,8 +38,12 @@ AZURE_INFERENCE_API_KEY         = os.getenv("AZURE_INFERENCE_API_KEY", "")
 AZURE_INFERENCE_CHAT_DEPLOYMENT = os.getenv("AZURE_INFERENCE_CHAT_DEPLOYMENT", "")
 AZURE_INFERENCE_EMBED_DEPLOYMENT = os.getenv("AZURE_INFERENCE_EMBED_DEPLOYMENT", "")
 
-# Standard OpenAI (last-resort chat provider)
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+# Standard OpenAI — or any OpenAI-compatible server (Ollama, LM Studio, vLLM)
+# via OPENAI_BASE_URL, e.g. http://localhost:11434/v1 for Ollama.
+OPENAI_API_KEY      = os.getenv("OPENAI_API_KEY", "")
+OPENAI_BASE_URL     = os.getenv("OPENAI_BASE_URL", "")
+OPENAI_CHAT_MODEL   = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
+OPENAI_EMBED_MODEL  = os.getenv("OPENAI_EMBED_MODEL", "text-embedding-3-large")
 
 # ── Azure AI Search (vector + hybrid search for precedents) ───────────────────
 AZURE_SEARCH_ENDPOINT  = os.getenv("AZURE_SEARCH_ENDPOINT", "")

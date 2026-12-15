@@ -1,17 +1,17 @@
-# ── Document parsing ──────────────────────────────────────────────
+# ── Core: everything the local app and CLI need ──────────────────
 python-docx>=1.1.0
 openpyxl>=3.1.0
-numpy>=1.26.0
-
-# ── LLM / embeddings (Azure OpenAI) ───────────────────────────────
 openai>=1.30.0
-
-# ── Real case-study technology stack ──────────────────────────────
-azure-storage-blob>=12.19.0      # Azure Blob Storage (+ Azurite emulator)
-azure-search-documents>=11.5.0   # Azure AI Search (vector + hybrid)
-pymongo>=4.7.0                   # MongoDB
-pymssql>=2.3.0                   # Azure SQL / SQL Server
-kafka-python>=2.0.2             # Apache Kafka
-
-# ── Config ────────────────────────────────────────────────────────
 python-dotenv>=1.0.0
+
+# ── PDF + OCR ─────────────────────────────────────────────────────
+pymupdf>=1.24.0          # PDF text layer + page rendering for OCR
+pytesseract>=0.3.10      # Tesseract OCR (needs the tesseract binary)
+pillow>=10.0.0
+
+# ── Web app ───────────────────────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# Full event-driven Azure stack (python -m src.pipeline): requirements-stack.txt
